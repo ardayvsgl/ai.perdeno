@@ -4,11 +4,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle2,
-  Coins,
   Download,
   ImageIcon,
   Loader2,
-  LogOut,
   Sparkles,
   UploadCloud,
   Wand2,
@@ -16,15 +14,15 @@ import {
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+
+// Components
+import { Topbar } from "@/components/Topbar";
 
 // Stores
 import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 
-// --- CONSTANTS ---
 const ACCENT_COLOR = "#005F56";
 const TEXT_COLOR = "#1A1A1A";
 const SUBTLE_COLOR = "#5A5A5A";
@@ -58,51 +56,37 @@ const PRESET_PROMPTS = [
 ];
 
 const GeneratorPage = observer(() => {
-  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sadece STATE'leri (değişkenleri) destructure ediyoruz.
-  // Fonksiyonları (Actions) buradan ALMIYORUZ ki 'this' context bozulmasın.
-  const {
-    isLoading,
-    previewImage,
-    resultImage,
-    prompt,
-    error,
-    successMessage,
-    tokens,
-  } = curtainStore;
+  // Auth store'dan sadece session'ı alabiliriz veya onu da direkt kullanabiliriz,
+  // ancak useEffect dependency array için burada alıyorum.
+  const { session } = authStore;
 
-  // --- HANDLERS ---
-  const handleLogout = async () => {
-    await authStore.logout();
-    router.push("/login");
-  };
+  useEffect(() => {
+    if (session?.user?.id) {
+      curtainStore.fetchUserTokens(session.user.id);
+    }
+  }, [session]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      // DÜZELTME: Fonksiyonu direkt store üzerinden çağırıyoruz
-      curtainStore.setFile(file);
-    }
+    if (file) curtainStore.setFile(file);
   };
 
   const handleClearImage = () => {
-    // DÜZELTME: Direkt çağrı
     curtainStore.clearImages();
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // DÜZELTME: Direkt çağrı
     curtainStore.generateCurtain();
   };
 
   const handleDownload = () => {
-    if (resultImage) {
+    if (curtainStore.resultImage) {
       const link = document.createElement("a");
-      link.href = resultImage;
+      link.href = curtainStore.resultImage;
       link.download = `perdeno-ai-${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();
@@ -110,67 +94,16 @@ const GeneratorPage = observer(() => {
     }
   };
 
-  // Loading Screen (Auth Check)
-  if (authStore.isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <Loader2
-          className="animate-spin"
-          size={40}
-          style={{ color: ACCENT_COLOR }}
-        />
-      </div>
-    );
-  }
-
-  if (!authStore.session) return null;
-
   return (
     <div
       className="min-h-screen font-sans bg-white pb-20"
       style={{ color: TEXT_COLOR }}
     >
-      {/* --- HEADER --- */}
-      <header
-        className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b"
-        style={{ borderColor: BORDER_COLOR }}
-      >
-        <div className="mx-auto w-full max-w-7xl px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="relative w-8 h-8">
-              <Image
-                src="/logo.png"
-                alt="Logo"
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
-            <span className="text-xl font-bold tracking-tight text-gray-900 hidden sm:block">
-              Perdeno<span style={{ color: ACCENT_COLOR }}>AI</span>
-            </span>
-          </Link>
+      <Topbar />
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-sm font-bold">
-              <Coins size={16} className="fill-amber-500 stroke-amber-700" />
-              <span>{tokens} Tokens</span>
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-full hover:bg-gray-100 text-gray-500 hover:text-red-600 transition-colors"
-              title="Logout"
-            >
-              <LogOut size={20} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* --- NOTIFICATION TOAST --- */}
+      {/* --- NOTIFICATION --- */}
       <AnimatePresence>
-        {(error || successMessage) && (
+        {(curtainStore.error || curtainStore.successMessage) && (
           <motion.div
             initial={{ opacity: 0, y: 50, x: 50 }}
             animate={{ opacity: 1, y: 0, x: 0 }}
@@ -179,25 +112,29 @@ const GeneratorPage = observer(() => {
               setTimeout(() => curtainStore.dismissNotification(), 4000)
             }
             className="fixed bottom-6 right-6 z-[100] px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 border bg-white max-w-sm w-full"
-            style={{ borderColor: successMessage ? "#22c55e" : "#ef4444" }}
+            style={{
+              borderColor: curtainStore.successMessage ? "#22c55e" : "#ef4444",
+            }}
           >
-            {successMessage ? (
+            {curtainStore.successMessage ? (
               <CheckCircle2 className="text-green-600 shrink-0" />
             ) : (
               <AlertCircle className="text-red-600 shrink-0" />
             )}
             <div>
               <h4 className="font-bold text-sm">
-                {successMessage ? "Success" : "Error"}
+                {curtainStore.successMessage ? "Success" : "Error"}
               </h4>
-              <p className="text-xs text-gray-600">{successMessage || error}</p>
+              <p className="text-xs text-gray-600">
+                {curtainStore.successMessage || curtainStore.error}
+              </p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       <main className="mx-auto w-full max-w-7xl px-4 py-12 lg:py-20">
-        {/* --- HERO SECTION --- */}
+        {/* HERO SECTION */}
         <motion.div
           initial="hidden"
           animate="show"
@@ -230,9 +167,9 @@ const GeneratorPage = observer(() => {
           </p>
         </motion.div>
 
-        {/* --- MAIN GRID --- */}
+        {/* MAIN GRID */}
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-12">
-          {/* LEFT COLUMN: FORM */}
+          {/* LEFT: FORM */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -240,7 +177,7 @@ const GeneratorPage = observer(() => {
             className="lg:col-span-5 flex flex-col gap-6"
           >
             <form onSubmit={handleSubmit} className="space-y-8">
-              {/* Photo Upload */}
+              {/* Upload */}
               <div className="space-y-2">
                 <label className="text-base font-bold text-gray-900 flex items-center gap-2">
                   <span
@@ -251,7 +188,6 @@ const GeneratorPage = observer(() => {
                   </span>
                   Upload Room Photo
                 </label>
-
                 <div className="relative group mt-2">
                   <input
                     type="file"
@@ -260,8 +196,7 @@ const GeneratorPage = observer(() => {
                     ref={fileInputRef}
                     onChange={handleFileChange}
                   />
-
-                  {!previewImage ? (
+                  {!curtainStore.previewImage ? (
                     <div
                       onClick={() => fileInputRef.current?.click()}
                       className="w-full aspect-video rounded-3xl border-2 border-dashed bg-slate-50 hover:bg-white transition-all cursor-pointer flex flex-col items-center justify-center text-center p-8 gap-4 group-hover:shadow-lg hover:border-gray-400"
@@ -291,7 +226,7 @@ const GeneratorPage = observer(() => {
                       style={{ borderColor: BORDER_COLOR }}
                     >
                       <Image
-                        src={previewImage}
+                        src={curtainStore.previewImage}
                         alt="Preview"
                         fill
                         className="object-cover"
@@ -309,7 +244,7 @@ const GeneratorPage = observer(() => {
                 </div>
               </div>
 
-              {/* Prompt Input */}
+              {/* Prompt */}
               <div className="space-y-2">
                 <label className="text-base font-bold text-gray-900 flex items-center gap-2">
                   <span
@@ -320,7 +255,6 @@ const GeneratorPage = observer(() => {
                   </span>
                   Describe Your Style
                 </label>
-
                 <div className="flex flex-wrap gap-2 my-3">
                   {PRESET_PROMPTS.map((preset) => (
                     <button
@@ -334,10 +268,9 @@ const GeneratorPage = observer(() => {
                     </button>
                   ))}
                 </div>
-
                 <div className="relative">
                   <textarea
-                    value={prompt}
+                    value={curtainStore.prompt}
                     onChange={(e) => curtainStore.setPrompt(e.target.value)}
                     placeholder="e.g. Modern grey linen curtains..."
                     className="flex min-h-[140px] w-full rounded-2xl border bg-white px-4 py-3 text-base shadow-sm placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50"
@@ -354,19 +287,19 @@ const GeneratorPage = observer(() => {
                 </div>
               </div>
 
-              {/* Submit Button */}
+              {/* Submit */}
               <motion.button
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 type="submit"
-                disabled={isLoading || !previewImage}
+                disabled={curtainStore.isLoading || !curtainStore.previewImage}
                 className="w-full h-14 rounded-xl text-white font-bold text-lg shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: ACCENT_COLOR,
                   boxShadow: `0 8px 25px ${ACCENT_COLOR}40`,
                 }}
               >
-                {isLoading ? (
+                {curtainStore.isLoading ? (
                   <>
                     <Loader2 className="animate-spin" /> Generating...
                   </>
@@ -379,7 +312,7 @@ const GeneratorPage = observer(() => {
             </form>
           </motion.div>
 
-          {/* RIGHT COLUMN: RESULT */}
+          {/* RIGHT: RESULT */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -395,35 +328,37 @@ const GeneratorPage = observer(() => {
                 style={{ borderColor: BORDER_COLOR }}
               >
                 <AnimatePresence mode="wait">
-                  {/* State: Empty */}
-                  {!previewImage && !isLoading && !resultImage && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="text-center p-8 max-w-sm"
-                    >
-                      <div
-                        className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 bg-white shadow-sm"
-                        style={{ border: `1px solid ${BORDER_COLOR}` }}
+                  {!curtainStore.previewImage &&
+                    !curtainStore.isLoading &&
+                    !curtainStore.resultImage && (
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="text-center p-8 max-w-sm"
                       >
-                        <ImageIcon size={30} style={{ color: SUBTLE_COLOR }} />
-                      </div>
-                      <h3 className="font-bold text-xl text-gray-900 mb-2">
-                        Ready to Visualize
-                      </h3>
-                      <p
-                        className="text-sm leading-relaxed"
-                        style={{ color: SUBTLE_COLOR }}
-                      >
-                        Your generated design will appear here. Start by
-                        uploading a photo.
-                      </p>
-                    </motion.div>
-                  )}
-
-                  {/* State: Loading */}
-                  {isLoading && (
+                        <div
+                          className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 bg-white shadow-sm"
+                          style={{ border: `1px solid ${BORDER_COLOR}` }}
+                        >
+                          <ImageIcon
+                            size={30}
+                            style={{ color: SUBTLE_COLOR }}
+                          />
+                        </div>
+                        <h3 className="font-bold text-xl text-gray-900 mb-2">
+                          Ready to Visualize
+                        </h3>
+                        <p
+                          className="text-sm leading-relaxed"
+                          style={{ color: SUBTLE_COLOR }}
+                        >
+                          Your generated design will appear here. Start by
+                          uploading a photo.
+                        </p>
+                      </motion.div>
+                    )}
+                  {curtainStore.isLoading && (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -456,22 +391,18 @@ const GeneratorPage = observer(() => {
                       </p>
                     </motion.div>
                   )}
-
-                  {/* State: Result */}
-                  {resultImage && !isLoading && (
+                  {curtainStore.resultImage && !curtainStore.isLoading && (
                     <motion.div
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       className="relative w-full h-full"
                     >
                       <Image
-                        src={resultImage}
+                        src={curtainStore.resultImage}
                         alt="Generated Result"
                         fill
                         className="object-contain"
                       />
-
-                      {/* Overlay: Download */}
                       <div className="absolute top-4 right-4">
                         <button
                           onClick={handleDownload}
@@ -482,8 +413,6 @@ const GeneratorPage = observer(() => {
                           Download
                         </button>
                       </div>
-
-                      {/* Overlay: Info */}
                       <div className="absolute bottom-4 left-4 right-4">
                         <div
                           className="bg-white/95 backdrop-blur p-4 rounded-xl border shadow-lg"
@@ -503,7 +432,7 @@ const GeneratorPage = observer(() => {
                                 Generated With AI
                               </p>
                               <p className="text-sm font-medium text-gray-700 line-clamp-2">
-                                "{prompt}"
+                                {curtainStore.prompt}
                               </p>
                             </div>
                           </div>

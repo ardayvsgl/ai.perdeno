@@ -13,7 +13,7 @@ const GUEST_ONLY_ROUTES = ["/login", "/register"];
 // Sadece giriş yapmış kullanıcıların GİREBİLECEĞİ sayfalar
 // "/" ana sayfa olduğu için protected sayıyoruz.
 // Eğer "/about" gibi public sayfaların varsa onları buraya EKLEME.
-const PROTECTED_ROUTES = ["/"];
+const PROTECTED_ROUTES = ["/", "/gallery"];
 
 export const AuthGuard = observer(
   ({ children }: { children: React.ReactNode }) => {
