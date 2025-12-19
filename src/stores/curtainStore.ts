@@ -1,5 +1,5 @@
-import { makeAutoObservable, runInAction } from "mobx";
 import { supabase } from "@/lib/supabase";
+import { makeAutoObservable, runInAction } from "mobx";
 
 class CurtainStore {
   // States
@@ -9,11 +9,30 @@ class CurtainStore {
   prompt = "";
   error: string | null = null;
   successMessage: string | null = null;
-
+  tokens = 0; // Token state'i ekle
   constructor() {
     makeAutoObservable(this);
     // Set default prompt
-    this.prompt = "Heavy luxury velvet curtains in deep emerald green, floor-to-ceiling, elegant pleats, gold curtain rod, dramatic lighting.";
+    this.prompt =
+      "Heavy luxury velvet curtains in deep emerald green, floor-to-ceiling, elegant pleats, gold curtain rod, dramatic lighting.";
+  }
+
+  async fetchUserTokens(userId: string) {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("tokens")
+        .eq("id", userId)
+        .single();
+
+      if (data) {
+        runInAction(() => {
+          this.tokens = data.tokens;
+        });
+      }
+    } catch (err) {
+      console.error("Token fetch error", err);
+    }
   }
 
   // Actions
@@ -65,13 +84,16 @@ class CurtainStore {
       // Edge Function'a Base64 verisini ve prompt'u gönderiyoruz.
       // Not: Edge Function invocation limiti (Body size) genelde 6MB'dır.
       // Çok büyük görsellerde client-side resize gerekebilir.
-      
-      const { data, error } = await supabase.functions.invoke('generate-curtain', {
-        body: { 
-          image: this.previewImage, // Base64 string directly
-          prompt: this.prompt 
-        },
-      });
+
+      const { data, error } = await supabase.functions.invoke(
+        "generate-curtain",
+        {
+          body: {
+            image: this.previewImage, // Base64 string directly
+            prompt: this.prompt,
+          },
+        }
+      );
 
       if (error) {
         throw new Error(error.message || "Failed to connect to AI service.");
@@ -85,7 +107,6 @@ class CurtainStore {
         this.resultImage = data.resultImage;
         this.successMessage = "Curtain design completed successfully.";
       });
-
     } catch (err: any) {
       runInAction(() => {
         console.error(err);

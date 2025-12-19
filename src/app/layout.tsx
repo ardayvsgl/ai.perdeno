@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AuthGuard } from "../components/AuthGuard";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -87,7 +88,8 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        {/* AuthGuard tüm sayfaları kontrol edecek */}
+        <AuthGuard>{children}</AuthGuard>
       </body>
     </html>
   );
