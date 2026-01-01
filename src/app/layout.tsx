@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { AuthGuard } from "../components/AuthGuard";
+// Yeni oluşturduğumuz wrapper'ı import ediyoruz
+import { MainLayout } from "../components/MainLayout";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,7 +34,6 @@ export const metadata: Metadata = {
     "perde tasarımı",
     "yapay zeka dekorasyon",
   ],
-  // Dosya yapına uygun İkon Ayarları
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
@@ -43,27 +43,24 @@ export const metadata: Metadata = {
       { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
-  // Manifest dosyanı public klasöründen çeker
   manifest: "/site.webmanifest",
-  // Sosyal Medya Paylaşımları için (Open Graph)
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://perdeno.ai", // Domainini alınca burayı güncelle
+    url: "https://curtainno.com",
     title: "Perdeno AI - Visualize Your Dream Curtains",
     description:
       "Transform your room with AI-generated curtain designs instantly.",
     siteName: "Perdeno AI",
     images: [
       {
-        url: "/logo.png", // Paylaşımlarda logo veya özel bir kapak görseli görünür
+        url: "/logo.png",
         width: 800,
         height: 600,
         alt: "Perdeno AI Preview",
       },
     ],
   },
-  // Twitter Kartları
   twitter: {
     card: "summary_large_image",
     title: "Perdeno AI",
@@ -74,7 +71,7 @@ export const metadata: Metadata = {
 
 // Mobil uyumluluk ve tema rengi
 export const viewport: Viewport = {
-  themeColor: "#005F56", // Senin ACCENT rengin
+  themeColor: "#005F56",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -90,8 +87,8 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {/* AuthGuard tüm sayfaları kontrol edecek */}
-        <AuthGuard>{children}</AuthGuard>
+        {/* MainLayout içinde AuthGuard ve Topbar mantığı var */}
+        <MainLayout>{children}</MainLayout>
 
         <ToastContainer
           position="bottom-right"

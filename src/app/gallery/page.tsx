@@ -15,16 +15,11 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 // Components
-import { Topbar } from "@/components/Topbar";
 
 // Stores
 import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { galleryStore } from "@/stores/galleryStore";
-
-// --- CONSTANTS REMOVED: Artık CSS Variables kullanılıyor ---
-
-// --- IMPROVED ANIMATION VARIANTS ---
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -97,10 +92,7 @@ const GalleryPage = observer(() => {
   }
 
   return (
-    // style={{ color: TEXT_COLOR }} yerine text-main
     <div className="min-h-screen font-sans bg-gray-50 pb-20 text-main">
-      <Topbar />
-
       <main className="mx-auto w-full max-w-7xl px-4 py-10">
         {/* Page Title - Animated */}
         <motion.div

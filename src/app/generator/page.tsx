@@ -1,6 +1,5 @@
 "use client";
 
-import { Topbar } from "@/components/Topbar";
 import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { AnimatePresence, motion } from "framer-motion";
@@ -92,8 +91,6 @@ const GeneratorPage = observer(() => {
   return (
     // text-main kullanıldı
     <div className="min-h-screen font-sans bg-white pb-20 text-main">
-      <Topbar />
-
       <main className="mx-auto w-full max-w-7xl px-4 py-12 lg:py-20">
         {/* HEADER Section */}
         <motion.div
