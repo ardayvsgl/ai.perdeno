@@ -1,5 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { makeAutoObservable, runInAction } from "mobx";
+import { authStore } from "./authStore";
+import { galleryStore } from "./galleryStore";
 
 class CurtainStore {
   // States
@@ -17,7 +19,15 @@ class CurtainStore {
       "Heavy luxury velvet curtains in deep emerald green, floor-to-ceiling, elegant pleats, gold curtain rod, dramatic lighting.";
   }
 
-  async fetchUserTokens(userId: string) {
+  get userId() {
+    const id = authStore.session?.user.id;
+    return id;
+  }
+
+  async fetchUserTokens() {
+    if (!this.userId) return;
+    const userId = this.userId;
+
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -106,6 +116,8 @@ class CurtainStore {
       runInAction(() => {
         this.resultImage = data.resultImage;
         this.successMessage = "Curtain design completed successfully.";
+        if (galleryStore.images.length !== 0) galleryStore.fetchUserImages();
+        this.fetchUserTokens();
       });
     } catch (err: any) {
       runInAction(() => {

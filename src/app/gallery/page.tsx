@@ -74,11 +74,13 @@ const GalleryPage = observer(() => {
 
   // Verileri Çek
   useEffect(() => {
-    if (session?.user?.id) {
-      fetchUserImages(session.user.id);
-      curtainStore.fetchUserTokens(session.user.id);
+    if (session?.user?.id && curtainStore.tokens === 0) {
+      curtainStore.fetchUserTokens();
     }
-  }, [session, fetchUserImages]);
+    if (session?.user?.id && images.length === 0) {
+      fetchUserImages();
+    }
+  }, [session]);
 
   const handleDownload = (url: string, filename: string) => {
     const link = document.createElement("a");

@@ -23,7 +23,7 @@ export const Topbar = observer(() => {
   };
 
   const navLinks = [
-    { name: "Generator", href: "/", icon: <Wand2 size={18} /> },
+    { name: "Generator", href: "/generator", icon: <Wand2 size={18} /> },
     { name: "My Gallery", href: "/gallery", icon: <LayoutGrid size={18} /> },
   ];
 

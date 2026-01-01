@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { makeAutoObservable, runInAction } from "mobx";
+import { authStore } from "./authStore";
 
 export interface GalleryItem {
   id: string;
@@ -19,21 +20,27 @@ class GalleryStore {
     makeAutoObservable(this);
   }
 
-  // DÜZELTME BURADA: Arrow Function kullanımı
-  // Bu sayede 'this' bağlamı asla kaybolmaz.
-  fetchUserImages = async (userId: string) => {
-    // if (this.images.length > 0) return; // İsteğe bağlı cache
+  get userId() {
+    const id = authStore.session?.user.id;
+    return id ? id : "";
+  }
+
+  fetchUserImages = async () => {
+    if (!this.userId) {
+      this.error = "Kullanıcı kimliği bulunamadı.";
+      return;
+    }
 
     this.isLoading = true;
     this.error = null;
 
-    console.log("Fetching images for user:", userId);
+    console.log("Fetching images for user:", this.userId);
 
     try {
       const { data, error } = await supabase
         .from("images")
         .select("*")
-        .eq("user_id", userId)
+        .eq("user_id", this.userId)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
