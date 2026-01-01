@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { authStore } from "@/stores/authStore";
+import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Loader2, ArrowRight, Mail, Lock, AlertCircle } from "lucide-react";
-import { authStore } from "@/stores/authStore";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-const ACCENT = "#005F56";
+// const ACCENT kaldırıldı, artık CSS variable kullanılıyor.
 
 const LoginPage = observer(() => {
   const router = useRouter();
@@ -23,7 +23,7 @@ const LoginPage = observer(() => {
     setError(null);
     try {
       await authStore.login(email, password);
-      router.push("/"); // Başarılıysa ana sayfaya git
+      router.push("/");
     } catch (err: any) {
       setError(err.message || "Login failed");
     } finally {
@@ -32,15 +32,19 @@ const LoginPage = observer(() => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-slate-50 font-sans text-[#1A1A1A]">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
-        
-        <div className="p-8 text-center bg-white border-b border-gray-100">
+    // text-[#1A1A1A] -> text-main
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-slate-50 font-sans text-main">
+      {/* border-gray-100 -> border-borderLine (opsiyonel, uyumluluk için) */}
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border border-borderLine">
+        <div className="p-8 text-center bg-white border-b border-borderLine">
           <div className="w-12 h-12 relative mx-auto mb-4">
-             <Image src="/logo.png" alt="Logo" fill className="object-contain" />
+            {/* Logo path'in projenle aynı olduğundan emin ol */}
+            <Image src="/logo.png" alt="Logo" fill className="object-contain" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900">Welcome Back</h2>
-          <p className="text-sm text-gray-500 mt-2">Sign in to access your AI designs</p>
+          <p className="text-sm text-gray-500 mt-2">
+            Sign in to access your AI designs
+          </p>
         </div>
 
         <div className="p-8 pt-6">
@@ -52,28 +56,40 @@ const LoginPage = observer(() => {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700 ml-1">Email</label>
+              <label className="text-xs font-bold text-gray-700 ml-1">
+                Email
+              </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 text-gray-400" size={18} />
-                <input 
-                  type="email" 
+                <Mail
+                  className="absolute left-3 top-3 text-gray-400"
+                  size={18}
+                />
+                <input
+                  type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#005F56]/20 focus:border-[#005F56] transition-all"
+                  // focus renkleri brand'e çekildi
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                   required
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700 ml-1">Password</label>
+              <label className="text-xs font-bold text-gray-700 ml-1">
+                Password
+              </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-3 text-gray-400" size={18} />
-                <input 
-                  type="password" 
+                <Lock
+                  className="absolute left-3 top-3 text-gray-400"
+                  size={18}
+                />
+                <input
+                  type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#005F56]/20 focus:border-[#005F56] transition-all"
+                  // focus renkleri brand'e çekildi
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                   required
                 />
               </div>
@@ -82,17 +98,26 @@ const LoginPage = observer(() => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl text-white font-bold shadow-lg shadow-[#005F56]/20 flex items-center justify-center gap-2 mt-4 hover:opacity-90 transition-opacity"
-              style={{ backgroundColor: ACCENT }}
+              // bg-brand ve shadow-brand eklendi
+              className="w-full py-3 rounded-xl text-white font-bold shadow-lg shadow-brand/20 flex items-center justify-center gap-2 mt-4 hover:opacity-90 transition-opacity bg-brand"
             >
-              {loading ? <Loader2 className="animate-spin" size={20} /> : <>Sign In <ArrowRight size={18} /></>}
+              {loading ? (
+                <Loader2 className="animate-spin" size={20} />
+              ) : (
+                <>
+                  Sign In <ArrowRight size={18} />
+                </>
+              )}
             </button>
           </form>
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
-              Don't have an account?{" "}
-              <Link href="/register" className="font-bold hover:underline" style={{ color: ACCENT }}>
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/register"
+                className="font-bold hover:underline text-brand"
+              >
                 Sign Up
               </Link>
             </p>

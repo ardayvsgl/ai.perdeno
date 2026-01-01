@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import { AuthGuard } from "../components/AuthGuard";
 import "./globals.css";
 
@@ -92,7 +93,19 @@ export default function RootLayout({
         {/* AuthGuard tüm sayfaları kontrol edecek */}
         <AuthGuard>{children}</AuthGuard>
 
-        <ToastContainer limit={3} />
+        <ToastContainer
+          position="bottom-right"
+          autoClose={4000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme="light"
+          limit={3}
+        />
       </body>
     </html>
   );

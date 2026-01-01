@@ -30,10 +30,7 @@ import {
   SEWING_OPTIONS,
 } from "../../const";
 
-// Constants
-const ACCENT_COLOR = "#005F56";
-const TEXT_COLOR = "#1A1A1A";
-const BORDER_COLOR = "#E5E5E5";
+// ARTIK CONST YOK! Hepsi globals.css'den geliyor.
 
 const GeneratorPage = observer(() => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -58,29 +55,6 @@ const GeneratorPage = observer(() => {
     curtainStore.setPrompt(combinedPrompt);
   }, [selectedProduct, selectedSewing, selectedColor, selectedPattern]);
 
-  // --- EFFECT: Notification Handling (The Senior Way) ---
-  // Store state'ini dinleyip UI'dan bağımsız toast tetikleriz.
-  useEffect(() => {
-    if (curtainStore.successMessage) {
-      toast.success(curtainStore.successMessage, {
-        position: "bottom-right",
-        autoClose: 4000,
-        theme: "light",
-      });
-      // Mesajı gösterdikten sonra store'u temizle ki re-render'da tekrar çıkmasın
-      curtainStore.dismissNotification();
-    }
-
-    if (curtainStore.error) {
-      toast.error(curtainStore.error, {
-        position: "bottom-right",
-        autoClose: 5000,
-        theme: "light",
-      });
-      curtainStore.dismissNotification();
-    }
-  }, [curtainStore.successMessage, curtainStore.error]);
-
   // Handlers
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -92,9 +66,16 @@ const GeneratorPage = observer(() => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // --- CLEAN ACTION HANDLING ---
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    curtainStore.generateCurtain();
+
+    try {
+      await curtainStore.generateCurtain();
+      toast.success("Curtain design completed successfully!");
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong.");
+    }
   };
 
   const handleDownload = () => {
@@ -109,10 +90,8 @@ const GeneratorPage = observer(() => {
   };
 
   return (
-    <div
-      className="min-h-screen font-sans bg-white pb-20"
-      style={{ color: TEXT_COLOR }}
-    >
+    // text-main kullanıldı
+    <div className="min-h-screen font-sans bg-white pb-20 text-main">
       <Topbar />
 
       <main className="mx-auto w-full max-w-7xl px-4 py-12 lg:py-20">
@@ -126,19 +105,12 @@ const GeneratorPage = observer(() => {
           }}
           className="text-center mb-12 space-y-4"
         >
-          <span
-            className="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
-            style={{
-              border: `1px solid ${BORDER_COLOR}`,
-              backgroundColor: `${ACCENT_COLOR}08`,
-              color: ACCENT_COLOR,
-            }}
-          >
+          {/* border-borderLine, bg-brand/5, text-brand kullanıldı */}
+          <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium border border-borderLine bg-brand/5 text-brand">
             <Wand2 size={12} className="mr-1.5" /> AI Powered Design
           </span>
           <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">
-            Design Your{" "}
-            <span style={{ color: ACCENT_COLOR }}>Dream Curtains</span>
+            Design Your <span className="text-brand">Dream Curtains</span>
           </h1>
           <p className="max-w-2xl mx-auto text-lg text-gray-500">
             Upload a photo of your room, select product features, and see the
@@ -170,13 +142,13 @@ const GeneratorPage = observer(() => {
                   {!curtainStore.previewImage ? (
                     <div
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full aspect-video rounded-3xl border-2 border-dashed bg-slate-50 hover:bg-white transition-all cursor-pointer flex flex-col items-center justify-center text-center p-8 gap-4 hover:border-teal-400/50"
-                      style={{ borderColor: BORDER_COLOR }}
+                      // border-borderLine ve hover:border-brand/50 kullanıldı
+                      className="w-full aspect-video rounded-3xl border-2 border-dashed border-borderLine bg-slate-50 hover:bg-white transition-all cursor-pointer flex flex-col items-center justify-center text-center p-8 gap-4 hover:border-brand/50"
                     >
                       <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center text-gray-400">
                         <UploadCloud size={24} />
                       </div>
-                      <p className="font-semibold text-gray-900 text-sm">
+                      <p className="font-semibold text-main text-sm">
                         Select or Drag Photo
                       </p>
                     </div>
@@ -253,11 +225,13 @@ const GeneratorPage = observer(() => {
                         key={color.id}
                         type="button"
                         onClick={() => setSelectedColor(color)}
+                        // border-brand ve ring-brand kullanıldı
                         className={`group relative w-10 h-10 rounded-full border-2 shadow-sm transition-all ${
                           isSelected
-                            ? "scale-110 border-teal-600 ring-2 ring-teal-100 ring-offset-2"
+                            ? "scale-110 border-brand ring-2 ring-brand/20 ring-offset-2"
                             : "border-gray-200 hover:scale-105"
                         }`}
+                        // Not: Burası dinamik data olduğu için style kalmak zorunda
                         style={{ backgroundColor: color.hex }}
                         title={color.label}
                       >
@@ -265,9 +239,10 @@ const GeneratorPage = observer(() => {
                           <span className="absolute inset-0 flex items-center justify-center">
                             <CheckCircle2
                               size={16}
+                              // text-brand kullanıldı
                               className={
                                 ["white", "beige"].includes(color.id)
-                                  ? "text-teal-800"
+                                  ? "text-brand"
                                   : "text-white"
                               }
                               strokeWidth={3}
@@ -309,8 +284,8 @@ const GeneratorPage = observer(() => {
                 whileTap={{ scale: 0.98 }}
                 type="submit"
                 disabled={curtainStore.isLoading || !curtainStore.previewImage}
-                className="w-full h-14 rounded-xl text-white font-bold text-lg shadow-xl shadow-teal-900/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-6"
-                style={{ backgroundColor: ACCENT_COLOR }}
+                // bg-brand ve hover:bg-brand/90 kullanıldı
+                className="w-full h-14 rounded-xl text-white font-bold text-lg shadow-xl shadow-teal-900/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-6 bg-brand hover:bg-brand/90"
               >
                 {curtainStore.isLoading ? (
                   <>
@@ -349,7 +324,7 @@ const GeneratorPage = observer(() => {
                         <div className="w-16 h-16 rounded-2xl bg-white shadow-sm border flex items-center justify-center mx-auto mb-4">
                           <ImageIcon size={32} className="text-gray-400" />
                         </div>
-                        <h3 className="font-bold text-xl text-gray-900 mb-2">
+                        <h3 className="font-bold text-xl text-main mb-2">
                           Visualization Area
                         </h3>
                         <p className="text-sm text-gray-500">
@@ -369,12 +344,13 @@ const GeneratorPage = observer(() => {
                       className="absolute inset-0 z-10 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-8"
                     >
                       <div className="relative mb-6">
-                        <div className="absolute inset-0 rounded-full animate-ping opacity-20 bg-teal-600"></div>
-                        <div className="relative w-16 h-16 bg-white border-2 border-teal-600 rounded-full flex items-center justify-center shadow-lg">
-                          <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
+                        {/* bg-brand ve text-brand kullanıldı */}
+                        <div className="absolute inset-0 rounded-full animate-ping opacity-20 bg-brand"></div>
+                        <div className="relative w-16 h-16 bg-white border-2 border-brand rounded-full flex items-center justify-center shadow-lg">
+                          <Loader2 className="h-8 w-8 animate-spin text-brand" />
                         </div>
                       </div>
-                      <h4 className="text-lg font-bold text-gray-900">
+                      <h4 className="text-lg font-bold text-main">
                         AI is Designing
                       </h4>
                     </motion.div>
@@ -398,20 +374,20 @@ const GeneratorPage = observer(() => {
                       <div className="absolute top-4 right-4">
                         <button
                           onClick={handleDownload}
-                          className="flex items-center h-10 px-4 rounded-xl bg-white/90 hover:bg-white text-gray-900 border shadow-lg gap-2 transition-all font-semibold text-sm cursor-pointer"
+                          // text-brand kullanıldı
+                          className="flex items-center h-10 px-4 rounded-xl bg-white/90 hover:bg-white text-main border shadow-lg gap-2 transition-all font-semibold text-sm cursor-pointer"
                         >
-                          <Download size={16} className="text-teal-600" />{" "}
-                          Download
+                          <Download size={16} className="text-brand" /> Download
                         </button>
                       </div>
 
                       <div className="absolute bottom-4 left-4 right-4">
                         <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border shadow-lg flex items-start gap-3">
-                          <div className="p-2 bg-teal-50 rounded-lg shrink-0">
-                            <Sparkles size={18} className="text-teal-600" />
+                          <div className="p-2 bg-brand/10 rounded-lg shrink-0">
+                            <Sparkles size={18} className="text-brand" />
                           </div>
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-teal-700 mb-0.5">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-brand mb-0.5">
                               AI GENERATED
                             </p>
                             <p className="text-xs font-medium text-gray-600">
@@ -433,9 +409,9 @@ const GeneratorPage = observer(() => {
   );
 });
 
-// --- SUB-COMPONENTS for Clean Code ---
+// --- SUB-COMPONENTS ---
 
-// Label Component to reduce repetition
+// SectionLabel ile renk yönetimi (bg-brand)
 const SectionLabel = ({
   number,
   text,
@@ -445,36 +421,33 @@ const SectionLabel = ({
   text: string;
   icon?: React.ReactNode;
 }) => (
-  <label className="text-sm font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wide">
-    <span
-      className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold"
-      style={{ backgroundColor: ACCENT_COLOR }}
-    >
+  <label className="text-sm font-bold text-main flex items-center gap-2 uppercase tracking-wide">
+    <span className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold bg-brand">
       {number}
     </span>
     {icon} {text}
   </label>
 );
 
-// Selection Card Component
+// Selection Card ile renk yönetimi (bg-brand/5, border-brand, text-brand)
 const SelectionCard = ({ item, isSelected, onClick, description }: any) => (
   <div
     onClick={onClick}
     className={`cursor-pointer p-3 rounded-xl border transition-all ${
       isSelected
-        ? "bg-teal-50 border-teal-500 ring-1 ring-teal-500"
-        : "bg-white border-gray-200 hover:border-teal-200"
+        ? "bg-brand/5 border-brand ring-1 ring-brand"
+        : "bg-white border-borderLine hover:border-brand/30"
     }`}
   >
     <div className="flex justify-between items-center mb-1">
       <span
         className={`text-sm font-bold ${
-          isSelected ? "text-teal-800" : "text-gray-700"
+          isSelected ? "text-brand" : "text-gray-700"
         }`}
       >
         {item.label}
       </span>
-      {isSelected && <CheckCircle2 size={14} className="text-teal-600" />}
+      {isSelected && <CheckCircle2 size={14} className="text-brand" />}
     </div>
     {description && <p className="text-xs text-gray-500">{description}</p>}
   </div>

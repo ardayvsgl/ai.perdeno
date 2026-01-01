@@ -3,7 +3,7 @@
 import { motion, Variants } from "framer-motion";
 import {
   Calendar,
-  Download, // Yeni ikon (Büyütme için)
+  Download,
   ImageIcon,
   Loader2,
   Maximize2,
@@ -22,14 +22,10 @@ import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { galleryStore } from "@/stores/galleryStore";
 
-// --- CONSTANTS ---
-const ACCENT_COLOR = "#005F56";
-const TEXT_COLOR = "#1A1A1A";
-const BORDER_COLOR = "#E5E5E5";
+// --- CONSTANTS REMOVED: Artık CSS Variables kullanılıyor ---
 
 // --- IMPROVED ANIMATION VARIANTS ---
 
-// 1. Tipi buraya ekledik
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
@@ -41,7 +37,6 @@ const containerVariants: Variants = {
   },
 };
 
-// 2. Tipi buraya ekledik
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 50, scale: 0.95 },
   show: {
@@ -57,13 +52,12 @@ const itemVariants: Variants = {
   },
 };
 
-// 3. HATA VEREN KISIM: Tipi buraya ekleyerek çözüyoruz
 const cardHoverVariants: Variants = {
   hover: {
     y: -8,
     transition: {
       duration: 0.3,
-      ease: "easeOut", // Artık TypeScript bunun geçerli bir Easing tipi olduğunu biliyor
+      ease: "easeOut",
     },
   },
 };
@@ -96,20 +90,15 @@ const GalleryPage = observer(() => {
   if (isAuthLoading || (isGalleryLoading && images.length === 0)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
-        <Loader2
-          className="animate-spin"
-          size={40}
-          style={{ color: ACCENT_COLOR }}
-        />
+        {/* style={{ color: ACCENT_COLOR }} yerine text-brand */}
+        <Loader2 className="animate-spin text-brand" size={40} />
       </div>
     );
   }
 
   return (
-    <div
-      className="min-h-screen font-sans bg-gray-50 pb-20"
-      style={{ color: TEXT_COLOR }}
-    >
+    // style={{ color: TEXT_COLOR }} yerine text-main
+    <div className="min-h-screen font-sans bg-gray-50 pb-20 text-main">
       <Topbar />
 
       <main className="mx-auto w-full max-w-7xl px-4 py-10">
@@ -131,8 +120,8 @@ const GalleryPage = observer(() => {
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
             <Link
               href="/"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-bold shadow-lg shadow-teal-900/20 transition-all"
-              style={{ backgroundColor: ACCENT_COLOR }}
+              // style={{ backgroundColor: ACCENT_COLOR }} yerine bg-brand
+              className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-bold shadow-lg shadow-teal-900/20 transition-all bg-brand hover:bg-brand/90"
             >
               <Sparkles size={20} />
               New Design
@@ -160,8 +149,8 @@ const GalleryPage = observer(() => {
             </p>
             <Link
               href="/"
-              className="mt-8 font-bold text-lg hover:underline flex items-center gap-2"
-              style={{ color: ACCENT_COLOR }}
+              // style={{ color: ACCENT_COLOR }} yerine text-brand
+              className="mt-8 font-bold text-lg hover:underline flex items-center gap-2 text-brand"
             >
               Go to Generator &rarr;
             </Link>
@@ -178,10 +167,10 @@ const GalleryPage = observer(() => {
           {images.map((item) => (
             <motion.div
               key={item.id}
-              variants={itemVariants} // Giriş animasyonu
-              whileHover="hover" // Hover durumunu aktifleştir
-              className="group bg-white rounded-3xl overflow-hidden border shadow-sm hover:shadow-2xl transition-all duration-500 flex flex-col"
-              style={{ borderColor: BORDER_COLOR }}
+              variants={itemVariants}
+              whileHover="hover"
+              // style={{ borderColor: BORDER_COLOR }} yerine border-borderLine
+              className="group bg-white rounded-3xl overflow-hidden border border-borderLine shadow-sm hover:shadow-2xl transition-all duration-500 flex flex-col"
             >
               {/* Ana Kart Hover Animasyonu */}
               <motion.div
@@ -197,7 +186,7 @@ const GalleryPage = observer(() => {
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
 
-                  {/* Hover Overlay - İyileştirilmiş Butonlar */}
+                  {/* Hover Overlay */}
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-4 backdrop-blur-[3px]">
                     {/* Büyütme Butonu */}
                     <motion.button
@@ -241,14 +230,12 @@ const GalleryPage = observer(() => {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-3">
                       <span
-                        className="w-2 h-2 rounded-full ring-2 ring-offset-1"
-                        style={{
-                          backgroundColor: ACCENT_COLOR,
-                        }}
+                        // style={{ backgroundColor: ACCENT_COLOR }} yerine bg-brand
+                        className="w-2 h-2 rounded-full ring-2 ring-offset-1 bg-brand"
                       ></span>
                       <p
-                        className="text-xs font-extrabold uppercase tracking-widest"
-                        style={{ color: ACCENT_COLOR }}
+                        // style={{ color: ACCENT_COLOR }} yerine text-brand
+                        className="text-xs font-extrabold uppercase tracking-widest text-brand"
                       >
                         Prompt
                       </p>
@@ -261,12 +248,11 @@ const GalleryPage = observer(() => {
                     </p>
                   </div>
 
-                  {/* Footer - Sadece ID kaldı */}
+                  {/* Footer */}
                   <div className="mt-5 pt-4 border-t border-gray-100 flex items-center">
                     <div className="text-[11px] text-gray-400 font-mono bg-gray-100/50 px-3 py-1.5 rounded-md font-semibold tracking-wider uppercase">
                       ID: {item.id.slice(0, 8)}
                     </div>
-                    {/* Original Link kaldırıldı */}
                   </div>
                 </div>
               </motion.div>

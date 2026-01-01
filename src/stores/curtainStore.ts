@@ -6,12 +6,11 @@ import { galleryStore } from "./galleryStore";
 class CurtainStore {
   // States
   isLoading = false;
-  previewImage: string | null = null; // Base64 string for preview & API
+  previewImage: string | null = null;
   resultImage: string | null = null;
   prompt = "";
   error: string | null = null;
-  successMessage: string | null = null;
-  tokens = 0; // Token state'i ekle
+  tokens = 0;
 
   constructor() {
     makeAutoObservable(this);
@@ -20,19 +19,17 @@ class CurtainStore {
   }
 
   get userId() {
-    const id = authStore.session?.user.id;
-    return id;
+    return authStore.session?.user.id;
   }
 
   async fetchUserTokens() {
     if (!this.userId) return;
-    const userId = this.userId;
 
     try {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from("profiles")
         .select("tokens")
-        .eq("id", userId)
+        .eq("id", this.userId)
         .single();
 
       if (data) {
@@ -60,7 +57,7 @@ class CurtainStore {
     reader.onloadend = () => {
       runInAction(() => {
         this.previewImage = reader.result as string;
-        this.resultImage = null; // Clear previous result
+        this.resultImage = null;
         this.error = null;
       });
     };
@@ -71,34 +68,35 @@ class CurtainStore {
     this.previewImage = null;
     this.resultImage = null;
     this.error = null;
-    this.successMessage = null;
   }
 
+  // Fonksiyon artık Promise döndürüyor ve hata fırlatıyor
   async generateCurtain() {
+    // 1. Validation Logic
     if (!this.previewImage) {
-      this.error = "Please upload a room photo first.";
-      return;
+      const msg = "Please upload a room photo first.";
+      this.error = msg;
+      throw new Error(msg); // UI yakalasın diye fırlatıyoruz
     }
 
     if (this.prompt.length < 10) {
-      this.error = "Description must be at least 10 characters long.";
-      return;
+      const msg = "Description must be at least 10 characters long.";
+      this.error = msg;
+      throw new Error(msg);
     }
 
+    // 2. State Setup
     this.isLoading = true;
     this.error = null;
     this.resultImage = null;
 
     try {
-      // Edge Function'a Base64 verisini ve prompt'u gönderiyoruz.
-      // Not: Edge Function invocation limiti (Body size) genelde 6MB'dır.
-      // Çok büyük görsellerde client-side resize gerekebilir.
-
+      // 3. API Call
       const { data, error } = await supabase.functions.invoke(
         "generate-curtain",
         {
           body: {
-            image: this.previewImage, // Base64 string directly
+            image: this.previewImage,
             prompt: this.prompt,
           },
         }
@@ -112,27 +110,26 @@ class CurtainStore {
         throw new Error("No image returned from AI service.");
       }
 
+      // 4. Success Handling
       runInAction(() => {
         this.resultImage = data.resultImage;
-        this.successMessage = "Curtain design completed successfully.";
         if (galleryStore.images.length !== 0) galleryStore.fetchUserImages();
         this.fetchUserTokens();
       });
+
+      // Başarılı olduğunda sessizce bitir, UI toast gösterecek.
     } catch (err: any) {
+      // 5. Error Handling
       runInAction(() => {
         console.error(err);
         this.error = err.message || "An unexpected error occurred.";
       });
+      throw err; // Hatayı UI'a geri fırlat
     } finally {
       runInAction(() => {
         this.isLoading = false;
       });
     }
-  }
-
-  dismissNotification() {
-    this.error = null;
-    this.successMessage = null;
   }
 }
 
