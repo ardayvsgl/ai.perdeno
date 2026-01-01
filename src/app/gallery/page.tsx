@@ -14,39 +14,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 
-// Components
-
 // Stores
 import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { galleryStore } from "@/stores/galleryStore";
 
+// ... (Variants kısımları aynı kalabilir, kısalık için atlıyorum) ...
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.15,
-      delayChildren: 0.2,
-    },
+    transition: { staggerChildren: 0.15, delayChildren: 0.2 },
   },
 };
-
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 50, scale: 0.95 },
   show: {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: {
-      type: "spring",
-      stiffness: 100,
-      damping: 15,
-      mass: 1,
-    },
+    transition: { type: "spring", stiffness: 100, damping: 15, mass: 1 },
   },
 };
-
 const cardHoverVariants: Variants = {
   hover: {
     y: -8,
@@ -61,7 +50,6 @@ const GalleryPage = observer(() => {
   const { session, isLoading: isAuthLoading } = authStore;
   const { images, isLoading: isGalleryLoading, fetchUserImages } = galleryStore;
 
-  // Verileri Çek
   useEffect(() => {
     if (session?.user?.id && curtainStore.tokens === 0) {
       curtainStore.fetchUserTokens();
@@ -71,21 +59,60 @@ const GalleryPage = observer(() => {
     }
   }, [session]);
 
+  // --- GOOGLE DRIVE FIX ---
+
+  // Google Drive URL'inden ID'yi çeker ve İndirme Linki oluşturur
+  const convertToDownloadLink = (url: string): string => {
+    try {
+      // Google Drive link desenleri:
+      // 1. drive.google.com/file/d/ID/view
+      // 2. drive.google.com/open?id=ID
+      // 3. drive.google.com/uc?id=ID
+      const idRegex =
+        /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([-a-zA-Z0-9_]+)/;
+      const match = url.match(idRegex);
+
+      if (match && match[1]) {
+        // Bu format Google'ın "Zorla İndir" formatıdır
+        return `https://drive.google.com/uc?export=download&id=${match[1]}`;
+      }
+
+      // Eğer Drive değilse orijinal URL'i döndür (Fallback)
+      return url;
+    } catch (e) {
+      return url;
+    }
+  };
+
   const handleDownload = (url: string, filename: string) => {
+    // 1. Linki dönüştür
+    const downloadUrl = convertToDownloadLink(url);
+    const isGoogleDrive = downloadUrl.includes(
+      "drive.google.com/uc?export=download"
+    );
+
+    // 2. Link elementi oluştur
     const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.target = "_blank";
+    link.href = downloadUrl;
+
+    // Eğer Google Drive linki ise, _self kullanarak sayfada kalmasını sağla (Redirect olmaz, indirme başlar)
+    // Değilse yeni sekmede aç
+    link.target = isGoogleDrive ? "_self" : "_blank";
+
+    // HTML5 download attribute (Cross-origin'de bazen çalışmaz ama eklemek iyidir)
+    link.setAttribute("download", filename);
+
+    // 3. Tıkla ve Temizle
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
-  // Auth yükleniyor veya Galeri ilk defa yükleniyorsa Loader göster
+  // ... (Render kısımları) ...
+
   if (isAuthLoading || (isGalleryLoading && images.length === 0)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
-        {/* style={{ color: ACCENT_COLOR }} yerine text-brand */}
         <Loader2 className="animate-spin text-brand" size={40} />
       </div>
     );
@@ -94,11 +121,11 @@ const GalleryPage = observer(() => {
   return (
     <div className="min-h-screen font-sans bg-gray-50 pb-20 text-main">
       <main className="mx-auto w-full max-w-7xl px-4 py-10">
-        {/* Page Title - Animated */}
+        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
+          transition={{ duration: 0.6 }}
           className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-4"
         >
           <div>
@@ -112,21 +139,18 @@ const GalleryPage = observer(() => {
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
             <Link
               href="/"
-              // style={{ backgroundColor: ACCENT_COLOR }} yerine bg-brand
               className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-bold shadow-lg shadow-teal-900/20 transition-all bg-brand hover:bg-brand/90"
             >
-              <Sparkles size={20} />
-              New Design
+              <Sparkles size={20} /> New Design
             </Link>
           </motion.div>
         </motion.div>
 
-        {/* Empty State - Animated */}
+        {/* Empty State */}
         {!isGalleryLoading && images.length === 0 && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
             className="flex flex-col items-center justify-center py-24 text-center bg-white rounded-[2rem] border border-dashed border-gray-300 shadow-sm"
           >
             <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6">
@@ -141,7 +165,6 @@ const GalleryPage = observer(() => {
             </p>
             <Link
               href="/"
-              // style={{ color: ACCENT_COLOR }} yerine text-brand
               className="mt-8 font-bold text-lg hover:underline flex items-center gap-2 text-brand"
             >
               Go to Generator &rarr;
@@ -149,7 +172,7 @@ const GalleryPage = observer(() => {
           </motion.div>
         )}
 
-        {/* Gallery Grid (IMPROVED ANIMATION) */}
+        {/* Gallery Grid */}
         <motion.div
           variants={containerVariants}
           initial="hidden"
@@ -161,15 +184,13 @@ const GalleryPage = observer(() => {
               key={item.id}
               variants={itemVariants}
               whileHover="hover"
-              // style={{ borderColor: BORDER_COLOR }} yerine border-borderLine
               className="group bg-white rounded-3xl overflow-hidden border border-borderLine shadow-sm hover:shadow-2xl transition-all duration-500 flex flex-col"
             >
-              {/* Ana Kart Hover Animasyonu */}
               <motion.div
                 variants={cardHoverVariants}
                 className="flex flex-col h-full"
               >
-                {/* Image Area */}
+                {/* Image Container */}
                 <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
                   <Image
                     src={item.generated_image_url || "/placeholder.png"}
@@ -178,33 +199,32 @@ const GalleryPage = observer(() => {
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
 
-                  {/* Hover Overlay */}
+                  {/* Actions Overlay */}
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-4 backdrop-blur-[3px]">
-                    {/* Büyütme Butonu */}
                     <motion.button
                       whileHover={{ scale: 1.15, rotate: 5 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() =>
                         window.open(item.generated_image_url, "_blank")
                       }
-                      className="p-3.5 bg-white/90 backdrop-blur rounded-full text-gray-800 hover:text-teal-700 shadow-xl transition-colors"
+                      className="p-3.5 bg-white/90 backdrop-blur rounded-full text-gray-800 hover:text-teal-700 shadow-xl transition-colors cursor-pointer"
                       title="View Full Size"
                     >
                       <Maximize2 size={22} />
                     </motion.button>
 
-                    {/* İndirme Butonu */}
                     <motion.button
                       whileHover={{ scale: 1.15, rotate: -5 }}
                       whileTap={{ scale: 0.9 }}
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         handleDownload(
                           item.generated_image_url,
-                          `curtain-design-${item.id}.png`
-                        )
-                      }
-                      className="p-3.5 bg-white/90 backdrop-blur rounded-full text-gray-800 hover:text-teal-700 shadow-xl transition-colors"
-                      title="Download to Local"
+                          `curtain-${item.id}.png`
+                        );
+                      }}
+                      className="p-3.5 bg-white/90 backdrop-blur rounded-full text-gray-800 hover:text-teal-700 shadow-xl transition-colors cursor-pointer"
+                      title="Download File"
                     >
                       <Download size={22} />
                     </motion.button>
@@ -217,18 +237,12 @@ const GalleryPage = observer(() => {
                   </div>
                 </div>
 
-                {/* Info Area */}
+                {/* Prompt Info */}
                 <div className="p-5 flex flex-col flex-1">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-3">
-                      <span
-                        // style={{ backgroundColor: ACCENT_COLOR }} yerine bg-brand
-                        className="w-2 h-2 rounded-full ring-2 ring-offset-1 bg-brand"
-                      ></span>
-                      <p
-                        // style={{ color: ACCENT_COLOR }} yerine text-brand
-                        className="text-xs font-extrabold uppercase tracking-widest text-brand"
-                      >
+                      <span className="w-2 h-2 rounded-full ring-2 ring-offset-1 bg-brand"></span>
+                      <p className="text-xs font-extrabold uppercase tracking-widest text-brand">
                         Prompt
                       </p>
                     </div>
@@ -239,8 +253,6 @@ const GalleryPage = observer(() => {
                       {item.prompt}
                     </p>
                   </div>
-
-                  {/* Footer */}
                   <div className="mt-5 pt-4 border-t border-gray-100 flex items-center">
                     <div className="text-[11px] text-gray-400 font-mono bg-gray-100/50 px-3 py-1.5 rounded-md font-semibold tracking-wider uppercase">
                       ID: {item.id.slice(0, 8)}

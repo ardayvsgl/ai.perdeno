@@ -23,7 +23,7 @@ import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import {
-  COLOR_OPTIONS, // Sabitler dosyasından geliyor
+  COLOR_OPTIONS,
   PATTERN_OPTIONS,
   PRODUCT_TYPES,
   SEWING_OPTIONS,
@@ -38,8 +38,8 @@ const GeneratorPage = observer(() => {
   const [selectedSewing, setSelectedSewing] = useState(SEWING_OPTIONS[0]);
   const [selectedPattern, setSelectedPattern] = useState(PATTERN_OPTIONS[0]);
 
-  // Varsayılan renk (COLOR_OPTIONS'dan birini seçebiliriz veya gri başlatabiliriz)
-  const [customColor, setCustomColor] = useState(COLOR_OPTIONS[2].hex);
+  // Varsayılan renk
+  const [customColor, setCustomColor] = useState(COLOR_OPTIONS[1].hex);
   const [showColorPicker, setShowColorPicker] = useState(false);
 
   // --- EFFECTS ---
@@ -86,14 +86,39 @@ const GeneratorPage = observer(() => {
     }
   };
 
+  // --- GOOGLE DRIVE UYUMLU DOWNLOAD HANDLE ---
   const handleDownload = () => {
-    if (curtainStore.resultImage) {
+    if (!curtainStore.resultImage) return;
+
+    const originalUrl = curtainStore.resultImage;
+    let finalUrl = originalUrl;
+    let target = "_blank";
+
+    // 1. Google Drive Link Kontrolü ve Dönüştürme
+    const driveRegex =
+      /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([-a-zA-Z0-9_]+)/;
+    const match = originalUrl.match(driveRegex);
+
+    if (match && match[1]) {
+      // Drive ise "Export=Download" formatına çevir ve sayfada kal (_self)
+      finalUrl = `https://drive.google.com/uc?export=download&id=${match[1]}`;
+      target = "_self";
+    }
+
+    // 2. Link oluştur ve tıkla
+    try {
       const link = document.createElement("a");
-      link.href = curtainStore.resultImage;
-      link.download = `perdeno-design-${Date.now()}.png`;
+      link.href = finalUrl;
+      link.download = `perdeno-ai-${Date.now()}.png`; // İsimlendirme (Drive genelde kendi ismini kullanır ama eklemekte fayda var)
+      link.target = target;
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    } catch (error) {
+      console.error("Download trigger failed:", error);
+      // Fallback
+      window.open(originalUrl, "_blank");
     }
   };
 
@@ -104,8 +129,7 @@ const GeneratorPage = observer(() => {
 
         {/* MAIN LAYOUT */}
         <div className="grid lg:grid-cols-12 gap-8 items-start">
-          {/* --- LEFT COLUMN: CONFIGURATION (SCROLLABLE) --- */}
-          {/* Sticky kaldırıldı, artık serbest akıyor */}
+          {/* --- LEFT COLUMN: CONFIGURATION --- */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -148,7 +172,7 @@ const GeneratorPage = observer(() => {
                   </div>
                 </div>
 
-                {/* 3. Infinite Color Picker & Presets */}
+                {/* 3. Infinite Color Picker */}
                 <div className="space-y-3">
                   <SectionLabel text="Curtain Color" />
                   <div className="p-1 rounded-xl border border-borderLine bg-gray-50">
@@ -179,7 +203,6 @@ const GeneratorPage = observer(() => {
                       </div>
                     </div>
 
-                    {/* Collapsible Color Picker Area */}
                     <AnimatePresence>
                       {showColorPicker && (
                         <motion.div
@@ -195,7 +218,6 @@ const GeneratorPage = observer(() => {
                               style={{ width: "100%", height: "160px" }}
                             />
 
-                            {/* Preset Quick Colors from CONST */}
                             <div className="w-full">
                               <p className="text-xs font-bold text-gray-400 mb-2 uppercase">
                                 Quick Presets
@@ -240,7 +262,6 @@ const GeneratorPage = observer(() => {
                   </div>
                 </div>
 
-                {/* Generate Button (Mobile View Only or Duplicate) */}
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
@@ -262,15 +283,14 @@ const GeneratorPage = observer(() => {
             </div>
           </motion.div>
 
-          {/* --- RIGHT COLUMN: VISUAL FLOW (STICKY) --- */}
-          {/* Buraya 'sticky top-8' eklendi ve 'h-fit' verildi */}
+          {/* --- RIGHT COLUMN: VISUAL FLOW --- */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
             className="lg:col-span-8 flex flex-col gap-6 sticky top-8 h-fit"
           >
-            {/* 1. INPUT AREA (BEFORE) */}
+            {/* 1. INPUT AREA */}
             <div className="bg-white rounded-3xl p-2 shadow-lg border border-gray-100">
               <div className="bg-slate-50 rounded-2xl p-6 border-2 border-dashed border-gray-200 relative group transition-all hover:border-brand/30">
                 <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-gray-500 shadow-sm border border-gray-100">
@@ -320,7 +340,6 @@ const GeneratorPage = observer(() => {
               </div>
             </div>
 
-            {/* Visual Connector Arrow */}
             <div className="flex justify-center -my-4 z-10 relative">
               <div className="bg-white p-2 rounded-full shadow-md border border-gray-100 text-gray-400">
                 <ArrowDown
@@ -332,7 +351,7 @@ const GeneratorPage = observer(() => {
               </div>
             </div>
 
-            {/* 2. OUTPUT AREA (AFTER) */}
+            {/* 2. OUTPUT AREA */}
             <div className="bg-white rounded-3xl p-2 shadow-2xl border border-gray-100 min-h-[450px] relative">
               <div className="absolute top-6 left-6 z-10 bg-brand text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-brand/20 flex items-center gap-1">
                 <Sparkles size={12} /> AI GENERATED
@@ -340,7 +359,6 @@ const GeneratorPage = observer(() => {
 
               <div className="w-full h-[500px] bg-gray-900 rounded-2xl overflow-hidden relative flex items-center justify-center">
                 <AnimatePresence mode="wait">
-                  {/* STATE: EMPTY */}
                   {!curtainStore.resultImage && !curtainStore.isLoading && (
                     <motion.div
                       initial={{ opacity: 0 }}
@@ -359,7 +377,6 @@ const GeneratorPage = observer(() => {
                     </motion.div>
                   )}
 
-                  {/* STATE: LOADING */}
                   {curtainStore.isLoading && (
                     <motion.div
                       key="loader"
@@ -375,7 +392,6 @@ const GeneratorPage = observer(() => {
                     </motion.div>
                   )}
 
-                  {/* STATE: SUCCESS */}
                   {curtainStore.resultImage && !curtainStore.isLoading && (
                     <motion.div
                       key="result"
