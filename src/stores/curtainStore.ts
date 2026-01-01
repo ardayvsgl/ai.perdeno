@@ -12,9 +12,9 @@ class CurtainStore {
   error: string | null = null;
   successMessage: string | null = null;
   tokens = 0; // Token state'i ekle
+
   constructor() {
     makeAutoObservable(this);
-    // Set default prompt
     this.prompt =
       "Heavy luxury velvet curtains in deep emerald green, floor-to-ceiling, elegant pleats, gold curtain rod, dramatic lighting.";
   }
@@ -45,10 +45,9 @@ class CurtainStore {
     }
   }
 
-  // Actions
   setPrompt(text: string) {
     this.prompt = text;
-    this.error = null; // Clear errors when user types
+    this.error = null;
   }
 
   setFile(file: File) {

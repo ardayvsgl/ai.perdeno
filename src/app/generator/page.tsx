@@ -5,7 +5,6 @@ import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertCircle,
   CheckCircle2,
   Download,
   ImageIcon,
@@ -21,6 +20,9 @@ import {
 import { observer } from "mobx-react-lite";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
 import {
   COLOR_OPTIONS,
   PATTERN_OPTIONS,
@@ -28,9 +30,9 @@ import {
   SEWING_OPTIONS,
 } from "../../const";
 
+// Constants
 const ACCENT_COLOR = "#005F56";
 const TEXT_COLOR = "#1A1A1A";
-const SUBTLE_COLOR = "#5A5A5A";
 const BORDER_COLOR = "#E5E5E5";
 
 const GeneratorPage = observer(() => {
@@ -40,23 +42,46 @@ const GeneratorPage = observer(() => {
   // Selection States
   const [selectedProduct, setSelectedProduct] = useState(PRODUCT_TYPES[0]);
   const [selectedSewing, setSelectedSewing] = useState(SEWING_OPTIONS[0]);
-  const [selectedColor, setSelectedColor] = useState(COLOR_OPTIONS[1]); // Default Beige
+  const [selectedColor, setSelectedColor] = useState(COLOR_OPTIONS[1]);
   const [selectedPattern, setSelectedPattern] = useState(PATTERN_OPTIONS[0]);
 
-  // Token Check
+  // --- EFFECT: Token Check ---
   useEffect(() => {
     if (session?.user?.id && curtainStore.tokens === 0) {
       curtainStore.fetchUserTokens();
     }
   }, [session, curtainStore.tokens]);
 
-  // Prompt Update: Combine 4 selected features
+  // --- EFFECT: Prompt Construction ---
   useEffect(() => {
-    // Example: "sheer tulle curtains, wave fold style, beige color, solid color no pattern..."
     const combinedPrompt = `${selectedProduct.value}, ${selectedSewing.value}, ${selectedColor.value} color, ${selectedPattern.value}, photorealistic interior design, 8k resolution, cinematic lighting`;
     curtainStore.setPrompt(combinedPrompt);
   }, [selectedProduct, selectedSewing, selectedColor, selectedPattern]);
 
+  // --- EFFECT: Notification Handling (The Senior Way) ---
+  // Store state'ini dinleyip UI'dan bağımsız toast tetikleriz.
+  useEffect(() => {
+    if (curtainStore.successMessage) {
+      toast.success(curtainStore.successMessage, {
+        position: "bottom-right",
+        autoClose: 4000,
+        theme: "light",
+      });
+      // Mesajı gösterdikten sonra store'u temizle ki re-render'da tekrar çıkmasın
+      curtainStore.dismissNotification();
+    }
+
+    if (curtainStore.error) {
+      toast.error(curtainStore.error, {
+        position: "bottom-right",
+        autoClose: 5000,
+        theme: "light",
+      });
+      curtainStore.dismissNotification();
+    }
+  }, [curtainStore.successMessage, curtainStore.error]);
+
+  // Handlers
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) curtainStore.setFile(file);
@@ -90,40 +115,8 @@ const GeneratorPage = observer(() => {
     >
       <Topbar />
 
-      {/* --- NOTIFICATION --- */}
-      <AnimatePresence>
-        {(curtainStore.error || curtainStore.successMessage) && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, x: 50 }}
-            animate={{ opacity: 1, y: 0, x: 0 }}
-            exit={{ opacity: 0, y: 20, x: 20 }}
-            onAnimationComplete={() =>
-              setTimeout(() => curtainStore.dismissNotification(), 4000)
-            }
-            className="fixed bottom-6 right-6 z-[100] px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 border bg-white max-w-sm w-full"
-            style={{
-              borderColor: curtainStore.successMessage ? "#22c55e" : "#ef4444",
-            }}
-          >
-            {curtainStore.successMessage ? (
-              <CheckCircle2 className="text-green-600 shrink-0" />
-            ) : (
-              <AlertCircle className="text-red-600 shrink-0" />
-            )}
-            <div>
-              <h4 className="font-bold text-sm">
-                {curtainStore.successMessage ? "Success" : "Error"}
-              </h4>
-              <p className="text-xs text-gray-600">
-                {curtainStore.successMessage || curtainStore.error}
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <main className="mx-auto w-full max-w-7xl px-4 py-12 lg:py-20">
-        {/* HEADER */}
+        {/* HEADER Section */}
         <motion.div
           initial="hidden"
           animate="show"
@@ -155,7 +148,7 @@ const GeneratorPage = observer(() => {
 
         {/* MAIN GRID */}
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-12">
-          {/* LEFT: FORM SECTIONS */}
+          {/* LEFT COLUMN: Controls */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -163,17 +156,9 @@ const GeneratorPage = observer(() => {
             className="lg:col-span-5 flex flex-col gap-8"
           >
             <form onSubmit={handleSubmit} className="space-y-8">
-              {/* 1. UPLOAD */}
+              {/* 1. Upload Field */}
               <div className="space-y-3">
-                <label className="text-sm font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wide">
-                  <span
-                    className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold"
-                    style={{ backgroundColor: ACCENT_COLOR }}
-                  >
-                    1
-                  </span>
-                  Upload Room Photo
-                </label>
+                <SectionLabel number="1" text="Upload Room Photo" />
                 <div className="relative group">
                   <input
                     type="file"
@@ -215,101 +200,51 @@ const GeneratorPage = observer(() => {
                 </div>
               </div>
 
-              {/* 2. PRODUCT TYPE */}
+              {/* 2. Product Type */}
               <div className="space-y-3">
-                <label className="text-sm font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wide">
-                  <span
-                    className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold"
-                    style={{ backgroundColor: ACCENT_COLOR }}
-                  >
-                    2
-                  </span>
-                  <Layers size={16} /> Product Type
-                </label>
+                <SectionLabel
+                  number="2"
+                  text="Product Type"
+                  icon={<Layers size={16} />}
+                />
                 <div className="grid grid-cols-2 gap-2.5">
-                  {PRODUCT_TYPES.map((item) => {
-                    const isSelected = selectedProduct.id === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => setSelectedProduct(item)}
-                        className={`cursor-pointer p-3 rounded-xl border transition-all ${
-                          isSelected
-                            ? "bg-teal-50 border-teal-500 ring-1 ring-teal-500"
-                            : "bg-white border-gray-200 hover:border-teal-200"
-                        }`}
-                      >
-                        <div className="flex justify-between items-center mb-1">
-                          <span
-                            className={`text-sm font-bold ${
-                              isSelected ? "text-teal-800" : "text-gray-700"
-                            }`}
-                          >
-                            {item.label}
-                          </span>
-                          {isSelected && (
-                            <CheckCircle2 size={14} className="text-teal-600" />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {PRODUCT_TYPES.map((item) => (
+                    <SelectionCard
+                      key={item.id}
+                      item={item}
+                      isSelected={selectedProduct.id === item.id}
+                      onClick={() => setSelectedProduct(item)}
+                    />
+                  ))}
                 </div>
               </div>
 
-              {/* 3. SEWING STYLE */}
+              {/* 3. Sewing Style */}
               <div className="space-y-3">
-                <label className="text-sm font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wide">
-                  <span
-                    className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold"
-                    style={{ backgroundColor: ACCENT_COLOR }}
-                  >
-                    3
-                  </span>
-                  <Scissors size={16} /> Sewing Style
-                </label>
+                <SectionLabel
+                  number="3"
+                  text="Sewing Style"
+                  icon={<Scissors size={16} />}
+                />
                 <div className="grid grid-cols-2 gap-2.5">
-                  {SEWING_OPTIONS.map((item) => {
-                    const isSelected = selectedSewing.id === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => setSelectedSewing(item)}
-                        className={`cursor-pointer p-3 rounded-xl border transition-all ${
-                          isSelected
-                            ? "bg-teal-50 border-teal-500 ring-1 ring-teal-500"
-                            : "bg-white border-gray-200 hover:border-teal-200"
-                        }`}
-                      >
-                        <div className="flex justify-between items-center">
-                          <span
-                            className={`text-sm font-bold ${
-                              isSelected ? "text-teal-800" : "text-gray-700"
-                            }`}
-                          >
-                            {item.label}
-                          </span>
-                          {isSelected && (
-                            <CheckCircle2 size={14} className="text-teal-600" />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {SEWING_OPTIONS.map((item) => (
+                    <SelectionCard
+                      key={item.id}
+                      item={item}
+                      isSelected={selectedSewing.id === item.id}
+                      onClick={() => setSelectedSewing(item)}
+                    />
+                  ))}
                 </div>
               </div>
 
-              {/* 4. COLOR */}
+              {/* 4. Color */}
               <div className="space-y-3">
-                <label className="text-sm font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wide">
-                  <span
-                    className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold"
-                    style={{ backgroundColor: ACCENT_COLOR }}
-                  >
-                    4
-                  </span>
-                  <Palette size={16} /> Color
-                </label>
+                <SectionLabel
+                  number="4"
+                  text="Color"
+                  icon={<Palette size={16} />}
+                />
                 <div className="flex flex-wrap gap-3">
                   {COLOR_OPTIONS.map((color) => {
                     const isSelected = selectedColor.id === color.id;
@@ -331,7 +266,7 @@ const GeneratorPage = observer(() => {
                             <CheckCircle2
                               size={16}
                               className={
-                                color.id === "white" || color.id === "beige"
+                                ["white", "beige"].includes(color.id)
                                   ? "text-teal-800"
                                   : "text-white"
                               }
@@ -348,50 +283,27 @@ const GeneratorPage = observer(() => {
                 </div>
               </div>
 
-              {/* 5. PATTERN */}
+              {/* 5. Pattern */}
               <div className="space-y-3">
-                <label className="text-sm font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wide">
-                  <span
-                    className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold"
-                    style={{ backgroundColor: ACCENT_COLOR }}
-                  >
-                    5
-                  </span>
-                  <Sparkles size={16} /> Pattern
-                </label>
+                <SectionLabel
+                  number="5"
+                  text="Pattern"
+                  icon={<Sparkles size={16} />}
+                />
                 <div className="grid grid-cols-2 gap-2.5">
-                  {PATTERN_OPTIONS.map((item) => {
-                    const isSelected = selectedPattern.id === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => setSelectedPattern(item)}
-                        className={`cursor-pointer p-3 rounded-xl border transition-all ${
-                          isSelected
-                            ? "bg-teal-50 border-teal-500 ring-1 ring-teal-500"
-                            : "bg-white border-gray-200 hover:border-teal-200"
-                        }`}
-                      >
-                        <div className="flex justify-between items-center mb-1">
-                          <span
-                            className={`text-sm font-bold ${
-                              isSelected ? "text-teal-800" : "text-gray-700"
-                            }`}
-                          >
-                            {item.label}
-                          </span>
-                          {isSelected && (
-                            <CheckCircle2 size={14} className="text-teal-600" />
-                          )}
-                        </div>
-                        <p className="text-xs text-gray-500">{item.desc}</p>
-                      </div>
-                    );
-                  })}
+                  {PATTERN_OPTIONS.map((item) => (
+                    <SelectionCard
+                      key={item.id}
+                      item={item}
+                      isSelected={selectedPattern.id === item.id}
+                      onClick={() => setSelectedPattern(item)}
+                      description={item.desc}
+                    />
+                  ))}
                 </div>
               </div>
 
-              {/* GENERATE BUTTON */}
+              {/* Action Button */}
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -413,7 +325,7 @@ const GeneratorPage = observer(() => {
             </form>
           </motion.div>
 
-          {/* RIGHT: RESULT */}
+          {/* RIGHT COLUMN: Results */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -423,11 +335,12 @@ const GeneratorPage = observer(() => {
             <div className="h-full bg-white rounded-3xl p-3 shadow-2xl border border-gray-100 flex flex-col min-h-[600px] relative overflow-hidden">
               <div className="flex-1 rounded-2xl bg-slate-50 border-2 border-dashed border-gray-200 relative overflow-hidden flex items-center justify-center">
                 <AnimatePresence mode="wait">
-                  {/* State 1: Empty */}
+                  {/* Empty State */}
                   {!curtainStore.previewImage &&
                     !curtainStore.isLoading &&
                     !curtainStore.resultImage && (
                       <motion.div
+                        key="empty"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -441,14 +354,15 @@ const GeneratorPage = observer(() => {
                         </h3>
                         <p className="text-sm text-gray-500">
                           Upload your room photo from the left panel and select
-                          your styles. The result will appear here.
+                          your styles.
                         </p>
                       </motion.div>
                     )}
 
-                  {/* State 2: Loading */}
+                  {/* Loading State */}
                   {curtainStore.isLoading && (
                     <motion.div
+                      key="loading"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
@@ -463,16 +377,13 @@ const GeneratorPage = observer(() => {
                       <h4 className="text-lg font-bold text-gray-900">
                         AI is Designing
                       </h4>
-                      <p className="mt-2 text-sm text-gray-500 max-w-xs">
-                        Applying {selectedProduct.label}, {selectedSewing.label}{" "}
-                        style and {selectedColor.label} color...
-                      </p>
                     </motion.div>
                   )}
 
-                  {/* State 3: Result */}
+                  {/* Success State */}
                   {curtainStore.resultImage && !curtainStore.isLoading && (
                     <motion.div
+                      key="result"
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       className="relative w-full h-full"
@@ -484,7 +395,6 @@ const GeneratorPage = observer(() => {
                         className="object-contain"
                       />
 
-                      {/* Download Button */}
                       <div className="absolute top-4 right-4">
                         <button
                           onClick={handleDownload}
@@ -495,7 +405,6 @@ const GeneratorPage = observer(() => {
                         </button>
                       </div>
 
-                      {/* Info Card */}
                       <div className="absolute bottom-4 left-4 right-4">
                         <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border shadow-lg flex items-start gap-3">
                           <div className="p-2 bg-teal-50 rounded-lg shrink-0">
@@ -507,7 +416,7 @@ const GeneratorPage = observer(() => {
                             </p>
                             <p className="text-xs font-medium text-gray-600">
                               {selectedProduct.label} • {selectedSewing.label} •{" "}
-                              {selectedColor.label} • {selectedPattern.label}
+                              {selectedColor.label}
                             </p>
                           </div>
                         </div>
@@ -523,5 +432,52 @@ const GeneratorPage = observer(() => {
     </div>
   );
 });
+
+// --- SUB-COMPONENTS for Clean Code ---
+
+// Label Component to reduce repetition
+const SectionLabel = ({
+  number,
+  text,
+  icon,
+}: {
+  number: string;
+  text: string;
+  icon?: React.ReactNode;
+}) => (
+  <label className="text-sm font-bold text-gray-900 flex items-center gap-2 uppercase tracking-wide">
+    <span
+      className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold"
+      style={{ backgroundColor: ACCENT_COLOR }}
+    >
+      {number}
+    </span>
+    {icon} {text}
+  </label>
+);
+
+// Selection Card Component
+const SelectionCard = ({ item, isSelected, onClick, description }: any) => (
+  <div
+    onClick={onClick}
+    className={`cursor-pointer p-3 rounded-xl border transition-all ${
+      isSelected
+        ? "bg-teal-50 border-teal-500 ring-1 ring-teal-500"
+        : "bg-white border-gray-200 hover:border-teal-200"
+    }`}
+  >
+    <div className="flex justify-between items-center mb-1">
+      <span
+        className={`text-sm font-bold ${
+          isSelected ? "text-teal-800" : "text-gray-700"
+        }`}
+      >
+        {item.label}
+      </span>
+      {isSelected && <CheckCircle2 size={14} className="text-teal-600" />}
+    </div>
+    {description && <p className="text-xs text-gray-500">{description}</p>}
+  </div>
+);
 
 export default GeneratorPage;
