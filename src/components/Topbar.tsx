@@ -27,11 +27,7 @@ export const Topbar = observer(() => {
   return (
     <header className="sticky top-0 z-50 w-full">
       {/* --- BACKGROUND LAYERS --- */}
-
-      {/* DÜZELTME: Opaklık (white/90) ve Blur kaldırıldı. Artık Tam Beyaz (bg-white). */}
       <div className="absolute inset-0 bg-white border-b border-gray-200 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07),0_10px_20px_-2px_rgba(0,0,0,0.04)]" />
-
-      {/* 2. Üst Gradient Çizgi (Marka Dokunuşu - Aynen Korundu) */}
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-brand to-transparent opacity-40" />
 
       {/* --- CONTENT --- */}
@@ -58,7 +54,7 @@ export const Topbar = observer(() => {
             </span>
           </Link>
 
-          {/* Navigasyon (Pill Style) */}
+          {/* Navigasyon (CSS Transition ile Sadeleştirildi) */}
           <nav className="hidden md:flex items-center p-1.5 bg-gray-50 rounded-full border border-gray-200 shadow-inner">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
@@ -66,28 +62,18 @@ export const Topbar = observer(() => {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative px-5 py-2 text-sm font-semibold rounded-full transition-all duration-300 z-10 flex items-center gap-2 ${
-                    isActive
-                      ? "text-white shadow-md shadow-brand/20"
-                      : "text-gray-500 hover:text-gray-900 hover:bg-white/80"
-                  }`}
+                  // Motion div yerine class logic ile renk değişimi
+                  className={`
+                    relative px-5 py-2 text-sm font-semibold rounded-full transition-all duration-300 flex items-center gap-2
+                    ${
+                      isActive
+                        ? "bg-brand text-white shadow-md shadow-brand/20" // Aktif stil
+                        : "text-gray-500 hover:text-gray-900 hover:bg-white/80" // Pasif stil
+                    }
+                  `}
                 >
-                  {/* Aktif Tab Animasyonu */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTab"
-                      className="absolute inset-0 rounded-full -z-10 bg-brand"
-                      transition={{
-                        type: "spring",
-                        stiffness: 300,
-                        damping: 25,
-                      }}
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-2">
-                    {link.icon}
-                    {link.name}
-                  </span>
+                  {link.icon}
+                  {link.name}
                 </Link>
               );
             })}
@@ -98,12 +84,10 @@ export const Topbar = observer(() => {
         <div className="flex items-center gap-3 sm:gap-4">
           {/* Token Badge */}
           <div className="group flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-full bg-gray-50 border border-gray-200 shadow-sm hover:shadow-md hover:border-brand/30 transition-all duration-300 cursor-default">
-            {/* İkon */}
             <div className="w-5 h-5 flex items-center justify-center rounded-full bg-brand/10 text-brand">
               <Coins size={14} strokeWidth={2.5} />
             </div>
 
-            {/* Sayaç */}
             <div className="flex items-center h-5 overflow-hidden min-w-[20px] justify-center px-1">
               <AnimatePresence mode="popLayout">
                 <motion.span
@@ -118,7 +102,6 @@ export const Topbar = observer(() => {
               </AnimatePresence>
             </div>
 
-            {/* Plus Button */}
             <motion.button
               whileHover={{ scale: 1.1, rotate: 90 }}
               whileTap={{ scale: 0.9 }}
@@ -128,7 +111,6 @@ export const Topbar = observer(() => {
             </motion.button>
           </div>
 
-          {/* Divider */}
           <div className="h-8 w-[1px] bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden sm:block"></div>
 
           {/* Logout Button */}
