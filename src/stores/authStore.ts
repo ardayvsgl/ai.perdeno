@@ -1,6 +1,6 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { Session, User } from "@supabase/supabase-js";
+import { makeAutoObservable, runInAction } from "mobx";
 import { curtainStore } from "./curtainStore";
 
 class AuthStore {
@@ -16,7 +16,9 @@ class AuthStore {
   async initialize() {
     this.isLoading = true;
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       this.setSession(session);
 
       supabase.auth.onAuthStateChange((_event, session) => {
@@ -36,7 +38,7 @@ class AuthStore {
       this.session = session;
       this.user = session?.user ?? null;
       if (session?.user) {
-        curtainStore.fetchUserTokens(session.user.id);
+        curtainStore.fetchUserTokens();
       }
     });
   }
@@ -55,7 +57,7 @@ class AuthStore {
       password: pass,
       options: {
         emailRedirectTo: `${window.location.origin}`,
-      }
+      },
     });
     if (error) throw error;
   }
