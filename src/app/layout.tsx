@@ -18,6 +18,7 @@ const geistMono = Geist_Mono({
 
 // --- SEO VE METADATA AYARLARI ---
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ai.perdeno.com"),
   title: {
     default: "Perdeno AI | AI Powered Curtain Design",
     template: "%s | Perdeno AI",
@@ -44,10 +45,11 @@ export const metadata: Metadata = {
     ],
   },
   manifest: "/site.webmanifest",
+
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://curtainno.com",
+    url: "https://ai.perdeno.com",
     title: "Perdeno AI - Visualize Your Dream Curtains",
     description:
       "Transform your room with AI-generated curtain designs instantly.",
