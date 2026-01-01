@@ -50,15 +50,14 @@ const GeneratorPage = observer(() => {
   }, [session, curtainStore.tokens]);
 
   useEffect(() => {
-    const combinedPrompt = `
-      ${selectedProduct.value}, 
-      ${selectedSewing.value}, 
-      curtain color code is ${customColor}, 
-      ${selectedPattern.value}, 
-      photorealistic interior design, 8k resolution, cinematic lighting, 
-      high texture quality
-    `;
-    curtainStore.setPrompt(combinedPrompt.trim().replace(/\s+/g, " "));
+    // Frontend'deki prompt oluşturma mantığı
+    const generatedPrompt = `
+        Product Style: ${selectedProduct.value} featuring ${selectedSewing.value} sewing style.
+        Fabric Color: ${customColor} (Ensure this specific hue is dominant).
+        Fabric Pattern: ${selectedPattern.value} texture.
+        Atmosphere: Luxury interior, natural lighting, highly detailed fabric folds, 8k architectural visualization.
+      `;
+    curtainStore.setPrompt(generatedPrompt.trim().replace(/\s+/g, " "));
   }, [selectedProduct, selectedSewing, customColor, selectedPattern]);
 
   // --- HANDLERS ---
