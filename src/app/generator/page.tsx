@@ -4,13 +4,12 @@ import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowDown,
   CheckCircle2,
   Download,
-  ImageIcon,
   Layers,
   Loader2,
   Palette,
-  Scissors,
   Sparkles,
   UploadCloud,
   Wand2,
@@ -19,42 +18,50 @@ import {
 import { observer } from "mobx-react-lite";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { HexColorPicker } from "react-colorful";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import {
-  COLOR_OPTIONS,
+  COLOR_OPTIONS, // Sabitler dosyasından geliyor
   PATTERN_OPTIONS,
   PRODUCT_TYPES,
   SEWING_OPTIONS,
 } from "../../const";
 
-// ARTIK CONST YOK! Hepsi globals.css'den geliyor.
-
 const GeneratorPage = observer(() => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { session } = authStore;
 
-  // Selection States
+  // --- STATE ---
   const [selectedProduct, setSelectedProduct] = useState(PRODUCT_TYPES[0]);
   const [selectedSewing, setSelectedSewing] = useState(SEWING_OPTIONS[0]);
-  const [selectedColor, setSelectedColor] = useState(COLOR_OPTIONS[1]);
   const [selectedPattern, setSelectedPattern] = useState(PATTERN_OPTIONS[0]);
 
-  // --- EFFECT: Token Check ---
+  // Varsayılan renk (COLOR_OPTIONS'dan birini seçebiliriz veya gri başlatabiliriz)
+  const [customColor, setCustomColor] = useState(COLOR_OPTIONS[2].hex);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+
+  // --- EFFECTS ---
   useEffect(() => {
     if (session?.user?.id && curtainStore.tokens === 0) {
       curtainStore.fetchUserTokens();
     }
   }, [session, curtainStore.tokens]);
 
-  // --- EFFECT: Prompt Construction ---
   useEffect(() => {
-    const combinedPrompt = `${selectedProduct.value}, ${selectedSewing.value}, ${selectedColor.value} color, ${selectedPattern.value}, photorealistic interior design, 8k resolution, cinematic lighting`;
-    curtainStore.setPrompt(combinedPrompt);
-  }, [selectedProduct, selectedSewing, selectedColor, selectedPattern]);
+    const combinedPrompt = `
+      ${selectedProduct.value}, 
+      ${selectedSewing.value}, 
+      curtain color code is ${customColor}, 
+      ${selectedPattern.value}, 
+      photorealistic interior design, 8k resolution, cinematic lighting, 
+      high texture quality
+    `;
+    curtainStore.setPrompt(combinedPrompt.trim().replace(/\s+/g, " "));
+  }, [selectedProduct, selectedSewing, customColor, selectedPattern]);
 
-  // Handlers
+  // --- HANDLERS ---
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) curtainStore.setFile(file);
@@ -65,13 +72,15 @@ const GeneratorPage = observer(() => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  // --- CLEAN ACTION HANDLING ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    if (!curtainStore.previewImage) {
+      toast.warn("Please upload a room photo first.");
+      return;
+    }
     try {
       await curtainStore.generateCurtain();
-      toast.success("Curtain design completed successfully!");
+      toast.success("Design generated successfully!");
     } catch (err: any) {
       toast.error(err.message || "Something went wrong.");
     }
@@ -81,7 +90,7 @@ const GeneratorPage = observer(() => {
     if (curtainStore.resultImage) {
       const link = document.createElement("a");
       link.href = curtainStore.resultImage;
-      link.download = `perdeno-ai-${Date.now()}.png`;
+      link.download = `perdeno-design-${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -89,310 +98,314 @@ const GeneratorPage = observer(() => {
   };
 
   return (
-    // text-main kullanıldı
-    <div className="min-h-screen font-sans bg-white pb-20 text-main">
-      <main className="mx-auto w-full max-w-7xl px-4 py-12 lg:py-20">
-        {/* HEADER Section */}
-        <motion.div
-          initial="hidden"
-          animate="show"
-          variants={{
-            hidden: { opacity: 0, y: 24 },
-            show: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-          }}
-          className="text-center mb-12 space-y-4"
-        >
-          {/* border-borderLine, bg-brand/5, text-brand kullanıldı */}
-          <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium border border-borderLine bg-brand/5 text-brand">
-            <Wand2 size={12} className="mr-1.5" /> AI Powered Design
-          </span>
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">
-            Design Your <span className="text-brand">Dream Curtains</span>
-          </h1>
-          <p className="max-w-2xl mx-auto text-lg text-gray-500">
-            Upload a photo of your room, select product features, and see the
-            result in seconds.
-          </p>
-        </motion.div>
+    <div className="min-h-screen font-sans bg-gray-50/50 pb-20 text-main">
+      <main className="mx-auto w-full max-w-[1400px] px-4 py-8 lg:py-12">
+        <HeaderSection />
 
-        {/* MAIN GRID */}
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12">
-          {/* LEFT COLUMN: Controls */}
+        {/* MAIN LAYOUT */}
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          {/* --- LEFT COLUMN: CONFIGURATION (SCROLLABLE) --- */}
+          {/* Sticky kaldırıldı, artık serbest akıyor */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="lg:col-span-5 flex flex-col gap-8"
+            transition={{ duration: 0.5 }}
+            className="lg:col-span-4 flex flex-col gap-6"
           >
-            <form onSubmit={handleSubmit} className="space-y-8">
-              {/* 1. Upload Field */}
-              <div className="space-y-3">
-                <SectionLabel number="1" text="Upload Room Photo" />
-                <div className="relative group">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                  />
-                  {!curtainStore.previewImage ? (
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      // border-borderLine ve hover:border-brand/50 kullanıldı
-                      className="w-full aspect-video rounded-3xl border-2 border-dashed border-borderLine bg-slate-50 hover:bg-white transition-all cursor-pointer flex flex-col items-center justify-center text-center p-8 gap-4 hover:border-brand/50"
-                    >
-                      <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center text-gray-400">
-                        <UploadCloud size={24} />
-                      </div>
-                      <p className="font-semibold text-main text-sm">
-                        Select or Drag Photo
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="relative w-full aspect-video rounded-3xl overflow-hidden border shadow-sm">
-                      <Image
-                        src={curtainStore.previewImage}
-                        alt="Preview"
-                        fill
-                        className="object-cover"
+            <div className="bg-white rounded-2xl shadow-sm border border-borderLine p-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <Layers className="text-brand" size={24} /> Configuration
+              </h2>
+
+              <form onSubmit={handleSubmit} className="space-y-8">
+                {/* 1. Product Type */}
+                <div className="space-y-3">
+                  <SectionLabel text="Product Type" />
+                  <div className="grid grid-cols-2 gap-2">
+                    {PRODUCT_TYPES.map((item) => (
+                      <SelectionCard
+                        key={item.id}
+                        item={item}
+                        isSelected={selectedProduct.id === item.id}
+                        onClick={() => setSelectedProduct(item)}
                       />
-                      <button
-                        type="button"
-                        onClick={handleClearImage}
-                        className="absolute top-3 right-3 p-1.5 bg-white/90 rounded-full hover:bg-red-50 hover:text-red-600 shadow-sm transition-colors"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  )}
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* 2. Product Type */}
-              <div className="space-y-3">
-                <SectionLabel
-                  number="2"
-                  text="Product Type"
-                  icon={<Layers size={16} />}
-                />
-                <div className="grid grid-cols-2 gap-2.5">
-                  {PRODUCT_TYPES.map((item) => (
-                    <SelectionCard
-                      key={item.id}
-                      item={item}
-                      isSelected={selectedProduct.id === item.id}
-                      onClick={() => setSelectedProduct(item)}
-                    />
-                  ))}
+                {/* 2. Sewing Style */}
+                <div className="space-y-3">
+                  <SectionLabel text="Sewing Style" />
+                  <div className="grid grid-cols-2 gap-2">
+                    {SEWING_OPTIONS.map((item) => (
+                      <SelectionCard
+                        key={item.id}
+                        item={item}
+                        isSelected={selectedSewing.id === item.id}
+                        onClick={() => setSelectedSewing(item)}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* 3. Sewing Style */}
-              <div className="space-y-3">
-                <SectionLabel
-                  number="3"
-                  text="Sewing Style"
-                  icon={<Scissors size={16} />}
-                />
-                <div className="grid grid-cols-2 gap-2.5">
-                  {SEWING_OPTIONS.map((item) => (
-                    <SelectionCard
-                      key={item.id}
-                      item={item}
-                      isSelected={selectedSewing.id === item.id}
-                      onClick={() => setSelectedSewing(item)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* 4. Color */}
-              <div className="space-y-3">
-                <SectionLabel
-                  number="4"
-                  text="Color"
-                  icon={<Palette size={16} />}
-                />
-                <div className="flex flex-wrap gap-3">
-                  {COLOR_OPTIONS.map((color) => {
-                    const isSelected = selectedColor.id === color.id;
-                    return (
-                      <button
-                        key={color.id}
-                        type="button"
-                        onClick={() => setSelectedColor(color)}
-                        // border-brand ve ring-brand kullanıldı
-                        className={`group relative w-10 h-10 rounded-full border-2 shadow-sm transition-all ${
-                          isSelected
-                            ? "scale-110 border-brand ring-2 ring-brand/20 ring-offset-2"
-                            : "border-gray-200 hover:scale-105"
+                {/* 3. Infinite Color Picker & Presets */}
+                <div className="space-y-3">
+                  <SectionLabel text="Curtain Color" />
+                  <div className="p-1 rounded-xl border border-borderLine bg-gray-50">
+                    <div
+                      className="flex items-center gap-3 p-2 cursor-pointer"
+                      onClick={() => setShowColorPicker(!showColorPicker)}
+                    >
+                      <div
+                        className="w-10 h-10 rounded-full border-2 border-white shadow-md transition-transform hover:scale-105"
+                        style={{ backgroundColor: customColor }}
+                      />
+                      <div className="flex-1">
+                        <p className="text-xs text-gray-500 font-medium">
+                          Selected Color
+                        </p>
+                        <p className="text-sm font-bold font-mono text-gray-700 uppercase">
+                          {customColor}
+                        </p>
+                      </div>
+                      <div
+                        className={`bg-white p-2 rounded-lg border shadow-sm transition-colors ${
+                          showColorPicker
+                            ? "text-brand border-brand"
+                            : "text-gray-500"
                         }`}
-                        // Not: Burası dinamik data olduğu için style kalmak zorunda
-                        style={{ backgroundColor: color.hex }}
-                        title={color.label}
                       >
-                        {isSelected && (
-                          <span className="absolute inset-0 flex items-center justify-center">
-                            <CheckCircle2
-                              size={16}
-                              // text-brand kullanıldı
-                              className={
-                                ["white", "beige"].includes(color.id)
-                                  ? "text-brand"
-                                  : "text-white"
-                              }
-                              strokeWidth={3}
+                        <Palette size={18} />
+                      </div>
+                    </div>
+
+                    {/* Collapsible Color Picker Area */}
+                    <AnimatePresence>
+                      {showColorPicker && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="p-4 border-t mt-2 flex flex-col items-center gap-4 bg-white rounded-b-lg">
+                            <HexColorPicker
+                              color={customColor}
+                              onChange={setCustomColor}
+                              style={{ width: "100%", height: "160px" }}
                             />
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                  <span className="ml-2 text-sm font-medium text-gray-600 self-center">
-                    {selectedColor.label}
-                  </span>
-                </div>
-              </div>
 
-              {/* 5. Pattern */}
-              <div className="space-y-3">
-                <SectionLabel
-                  number="5"
-                  text="Pattern"
-                  icon={<Sparkles size={16} />}
-                />
-                <div className="grid grid-cols-2 gap-2.5">
-                  {PATTERN_OPTIONS.map((item) => (
-                    <SelectionCard
-                      key={item.id}
-                      item={item}
-                      isSelected={selectedPattern.id === item.id}
-                      onClick={() => setSelectedPattern(item)}
-                      description={item.desc}
-                    />
-                  ))}
+                            {/* Preset Quick Colors from CONST */}
+                            <div className="w-full">
+                              <p className="text-xs font-bold text-gray-400 mb-2 uppercase">
+                                Quick Presets
+                              </p>
+                              <div className="flex gap-2 flex-wrap">
+                                {COLOR_OPTIONS.map((c) => (
+                                  <button
+                                    key={c.id}
+                                    type="button"
+                                    onClick={() => setCustomColor(c.hex)}
+                                    title={c.label}
+                                    className={`w-8 h-8 rounded-full shadow-sm hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 border ${
+                                      customColor === c.hex
+                                        ? "ring-2 ring-brand ring-offset-2 scale-110"
+                                        : "border-gray-200"
+                                    }`}
+                                    style={{ backgroundColor: c.hex }}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </div>
-              </div>
 
-              {/* Action Button */}
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                type="submit"
-                disabled={curtainStore.isLoading || !curtainStore.previewImage}
-                // bg-brand ve hover:bg-brand/90 kullanıldı
-                className="w-full h-14 rounded-xl text-white font-bold text-lg shadow-xl shadow-teal-900/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-6 bg-brand hover:bg-brand/90"
-              >
-                {curtainStore.isLoading ? (
-                  <>
-                    <Loader2 className="animate-spin" /> Generating...
-                  </>
-                ) : (
-                  <>
-                    <Wand2 /> Generate
-                  </>
-                )}
-              </motion.button>
-            </form>
+                {/* 4. Pattern */}
+                <div className="space-y-3">
+                  <SectionLabel text="Pattern / Texture" />
+                  <div className="grid grid-cols-2 gap-2">
+                    {PATTERN_OPTIONS.map((item) => (
+                      <SelectionCard
+                        key={item.id}
+                        item={item}
+                        isSelected={selectedPattern.id === item.id}
+                        onClick={() => setSelectedPattern(item)}
+                        description={item.desc}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Generate Button (Mobile View Only or Duplicate) */}
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  type="submit"
+                  disabled={curtainStore.isLoading}
+                  className="w-full h-14 rounded-xl text-white font-bold text-lg shadow-xl shadow-brand/20 flex items-center justify-center gap-2 transition-all disabled:opacity-70 disabled:cursor-not-allowed bg-brand hover:bg-brand/90"
+                >
+                  {curtainStore.isLoading ? (
+                    <>
+                      <Loader2 className="animate-spin" /> Designing...
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 /> Generate Design
+                    </>
+                  )}
+                </motion.button>
+              </form>
+            </div>
           </motion.div>
 
-          {/* RIGHT COLUMN: Results */}
+          {/* --- RIGHT COLUMN: VISUAL FLOW (STICKY) --- */}
+          {/* Buraya 'sticky top-8' eklendi ve 'h-fit' verildi */}
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="lg:col-span-7"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="lg:col-span-8 flex flex-col gap-6 sticky top-8 h-fit"
           >
-            <div className="h-full bg-white rounded-3xl p-3 shadow-2xl border border-gray-100 flex flex-col min-h-[600px] relative overflow-hidden">
-              <div className="flex-1 rounded-2xl bg-slate-50 border-2 border-dashed border-gray-200 relative overflow-hidden flex items-center justify-center">
-                <AnimatePresence mode="wait">
-                  {/* Empty State */}
-                  {!curtainStore.previewImage &&
-                    !curtainStore.isLoading &&
-                    !curtainStore.resultImage && (
-                      <motion.div
-                        key="empty"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="text-center p-8 max-w-sm"
-                      >
-                        <div className="w-16 h-16 rounded-2xl bg-white shadow-sm border flex items-center justify-center mx-auto mb-4">
-                          <ImageIcon size={32} className="text-gray-400" />
-                        </div>
-                        <h3 className="font-bold text-xl text-main mb-2">
-                          Visualization Area
-                        </h3>
-                        <p className="text-sm text-gray-500">
-                          Upload your room photo from the left panel and select
-                          your styles.
-                        </p>
-                      </motion.div>
-                    )}
+            {/* 1. INPUT AREA (BEFORE) */}
+            <div className="bg-white rounded-3xl p-2 shadow-lg border border-gray-100">
+              <div className="bg-slate-50 rounded-2xl p-6 border-2 border-dashed border-gray-200 relative group transition-all hover:border-brand/30">
+                <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-gray-500 shadow-sm border border-gray-100">
+                  ORIGINAL ROOM
+                </div>
 
-                  {/* Loading State */}
-                  {curtainStore.isLoading && (
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                />
+
+                {!curtainStore.previewImage ? (
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    className="cursor-pointer flex flex-col items-center justify-center py-8 text-center"
+                  >
+                    <div className="w-14 h-14 rounded-full bg-blue-50 text-brand mb-3 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <UploadCloud size={28} />
+                    </div>
+                    <h3 className="text-base font-bold text-gray-700">
+                      Click to Upload
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Supports JPG, PNG (Max 10MB)
+                    </p>
+                  </div>
+                ) : (
+                  <div className="relative w-full h-[250px] lg:h-[300px] rounded-xl overflow-hidden shadow-inner">
+                    <Image
+                      src={curtainStore.previewImage}
+                      alt="Original"
+                      fill
+                      className="object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleClearImage}
+                      className="absolute top-3 right-3 p-2 bg-white/90 rounded-full text-red-500 hover:bg-red-50 hover:text-red-600 shadow-md transition-all z-20"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Visual Connector Arrow */}
+            <div className="flex justify-center -my-4 z-10 relative">
+              <div className="bg-white p-2 rounded-full shadow-md border border-gray-100 text-gray-400">
+                <ArrowDown
+                  size={20}
+                  className={
+                    curtainStore.isLoading ? "animate-bounce text-brand" : ""
+                  }
+                />
+              </div>
+            </div>
+
+            {/* 2. OUTPUT AREA (AFTER) */}
+            <div className="bg-white rounded-3xl p-2 shadow-2xl border border-gray-100 min-h-[450px] relative">
+              <div className="absolute top-6 left-6 z-10 bg-brand text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-brand/20 flex items-center gap-1">
+                <Sparkles size={12} /> AI GENERATED
+              </div>
+
+              <div className="w-full h-[500px] bg-gray-900 rounded-2xl overflow-hidden relative flex items-center justify-center">
+                <AnimatePresence mode="wait">
+                  {/* STATE: EMPTY */}
+                  {!curtainStore.resultImage && !curtainStore.isLoading && (
                     <motion.div
-                      key="loading"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="absolute inset-0 z-10 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-8"
+                      className="text-center p-8 max-w-md"
                     >
-                      <div className="relative mb-6">
-                        {/* bg-brand ve text-brand kullanıldı */}
-                        <div className="absolute inset-0 rounded-full animate-ping opacity-20 bg-brand"></div>
-                        <div className="relative w-16 h-16 bg-white border-2 border-brand rounded-full flex items-center justify-center shadow-lg">
-                          <Loader2 className="h-8 w-8 animate-spin text-brand" />
-                        </div>
+                      <div className="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-600">
+                        <Wand2 size={32} />
                       </div>
-                      <h4 className="text-lg font-bold text-main">
-                        AI is Designing
-                      </h4>
+                      <h3 className="text-white text-lg font-bold mb-2">
+                        Ready to Design
+                      </h3>
+                      <p className="text-sm text-gray-400">
+                        Upload a photo above, configure on the left.
+                      </p>
                     </motion.div>
                   )}
 
-                  {/* Success State */}
+                  {/* STATE: LOADING */}
+                  {curtainStore.isLoading && (
+                    <motion.div
+                      key="loader"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="flex flex-col items-center gap-4"
+                    >
+                      <Loader2 className="w-12 h-12 text-brand animate-spin" />
+                      <p className="text-white font-medium animate-pulse">
+                        Rendering textures...
+                      </p>
+                    </motion.div>
+                  )}
+
+                  {/* STATE: SUCCESS */}
                   {curtainStore.resultImage && !curtainStore.isLoading && (
                     <motion.div
                       key="result"
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className="relative w-full h-full"
+                      className="relative w-full h-full group"
                     >
                       <Image
                         src={curtainStore.resultImage}
                         alt="Generated Result"
                         fill
-                        className="object-contain"
+                        className="object-cover"
                       />
 
-                      <div className="absolute top-4 right-4">
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-end justify-between p-6 opacity-0 group-hover:opacity-100">
+                        <div className="bg-white/95 backdrop-blur rounded-xl p-3 text-xs shadow-xl">
+                          <p className="font-bold text-gray-800">
+                            {selectedProduct.label}
+                          </p>
+                          <p className="text-gray-500">
+                            {customColor} • {selectedPattern.label}
+                          </p>
+                        </div>
+
                         <button
                           onClick={handleDownload}
-                          // text-brand kullanıldı
-                          className="flex items-center h-10 px-4 rounded-xl bg-white/90 hover:bg-white text-main border shadow-lg gap-2 transition-all font-semibold text-sm cursor-pointer"
+                          className="bg-brand hover:bg-brand/90 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg flex items-center gap-2 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300"
                         >
-                          <Download size={16} className="text-brand" /> Download
+                          <Download size={16} /> Download
                         </button>
-                      </div>
-
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border shadow-lg flex items-start gap-3">
-                          <div className="p-2 bg-brand/10 rounded-lg shrink-0">
-                            <Sparkles size={18} className="text-brand" />
-                          </div>
-                          <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-brand mb-0.5">
-                              AI GENERATED
-                            </p>
-                            <p className="text-xs font-medium text-gray-600">
-                              {selectedProduct.label} • {selectedSewing.label} •{" "}
-                              {selectedColor.label}
-                            </p>
-                          </div>
-                        </div>
                       </div>
                     </motion.div>
                   )}
@@ -406,37 +419,42 @@ const GeneratorPage = observer(() => {
   );
 });
 
-// --- SUB-COMPONENTS ---
+// --- SUB COMPONENTS ---
 
-// SectionLabel ile renk yönetimi (bg-brand)
-const SectionLabel = ({
-  number,
-  text,
-  icon,
-}: {
-  number: string;
-  text: string;
-  icon?: React.ReactNode;
-}) => (
-  <label className="text-sm font-bold text-main flex items-center gap-2 uppercase tracking-wide">
-    <span className="flex items-center justify-center w-6 h-6 rounded-full text-white text-xs font-bold bg-brand">
-      {number}
+const HeaderSection = () => (
+  <motion.div
+    initial={{ opacity: 0, y: -20 }}
+    animate={{ opacity: 1, y: 0 }}
+    className="text-center mb-10"
+  >
+    <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold border border-borderLine bg-brand/5 text-brand mb-4">
+      <Sparkles size={12} className="mr-1.5" /> AI INTERIOR ARCHITECT
     </span>
-    {icon} {text}
-  </label>
+    <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-main mb-3">
+      Visualize Your{" "}
+      <span className="text-brand decoration-4 decoration-brand/20 underline-offset-4">
+        New Curtains
+      </span>
+    </h1>
+  </motion.div>
 );
 
-// Selection Card ile renk yönetimi (bg-brand/5, border-brand, text-brand)
+const SectionLabel = ({ text }: { text: string }) => (
+  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 pl-1">
+    {text}
+  </h4>
+);
+
 const SelectionCard = ({ item, isSelected, onClick, description }: any) => (
   <div
     onClick={onClick}
-    className={`cursor-pointer p-3 rounded-xl border transition-all ${
+    className={`cursor-pointer p-3 rounded-xl border transition-all duration-200 relative overflow-hidden ${
       isSelected
-        ? "bg-brand/5 border-brand ring-1 ring-brand"
-        : "bg-white border-borderLine hover:border-brand/30"
+        ? "bg-brand/5 border-brand ring-1 ring-brand shadow-sm"
+        : "bg-white border-borderLine hover:border-brand/40 hover:shadow-sm"
     }`}
   >
-    <div className="flex justify-between items-center mb-1">
+    <div className="flex flex-col h-full justify-between gap-1">
       <span
         className={`text-sm font-bold ${
           isSelected ? "text-brand" : "text-gray-700"
@@ -444,9 +462,17 @@ const SelectionCard = ({ item, isSelected, onClick, description }: any) => (
       >
         {item.label}
       </span>
-      {isSelected && <CheckCircle2 size={14} className="text-brand" />}
+      {description && (
+        <span className="text-[10px] text-gray-400 leading-tight">
+          {description}
+        </span>
+      )}
     </div>
-    {description && <p className="text-xs text-gray-500">{description}</p>}
+    {isSelected && (
+      <div className="absolute top-2 right-2 text-brand">
+        <CheckCircle2 size={14} />
+      </div>
+    )}
   </div>
 );
 

@@ -79,12 +79,6 @@ class CurtainStore {
       throw new Error(msg); // UI yakalasın diye fırlatıyoruz
     }
 
-    if (this.prompt.length < 10) {
-      const msg = "Description must be at least 10 characters long.";
-      this.error = msg;
-      throw new Error(msg);
-    }
-
     // 2. State Setup
     this.isLoading = true;
     this.error = null;
