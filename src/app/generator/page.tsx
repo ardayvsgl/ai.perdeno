@@ -22,6 +22,7 @@ import { HexColorPicker } from "react-colorful";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
+import { useSearchParams } from "next/navigation";
 import {
   COLOR_OPTIONS,
   PATTERN_OPTIONS,
@@ -34,13 +35,69 @@ const GeneratorPage = observer(() => {
   const { session } = authStore;
 
   // --- STATE ---
+  const searchParams = useSearchParams(); // EKLENDİ: URL parametrelerini oku
+
+  // --- STATE ---
   const [selectedProduct, setSelectedProduct] = useState(PRODUCT_TYPES[0]);
   const [selectedSewing, setSelectedSewing] = useState(SEWING_OPTIONS[0]);
   const [selectedPattern, setSelectedPattern] = useState(PATTERN_OPTIONS[0]);
-
-  // Varsayılan renk
   const [customColor, setCustomColor] = useState(COLOR_OPTIONS[1].hex);
   const [showColorPicker, setShowColorPicker] = useState(false);
+
+  // --- YENİ EFFECT: URL'den gelen veriyi işle ---
+  // --- YENİ EFFECT: URL'den gelen veriyi işle ---
+  useEffect(() => {
+    // URL'deki parametreleri al
+    const pId = searchParams.get("product");
+    const sId = searchParams.get("sewing");
+    const patId = searchParams.get("pattern");
+    const clr = searchParams.get("color");
+
+    let hasChanges = false; // Değişiklik yapıldı mı kontrolü
+
+    // Eşleşen ürün varsa state'i güncelle
+    if (pId) {
+      const found = PRODUCT_TYPES.find((item) => item.id === pId);
+      if (found) {
+        setSelectedProduct(found);
+        hasChanges = true;
+      }
+    }
+
+    if (sId) {
+      const found = SEWING_OPTIONS.find((item) => item.id === sId);
+      if (found) {
+        setSelectedSewing(found);
+        hasChanges = true;
+      }
+    }
+
+    if (patId) {
+      const found = PATTERN_OPTIONS.find((item) => item.id === patId);
+      if (found) {
+        setSelectedPattern(found);
+        hasChanges = true;
+      }
+    }
+
+    if (clr) {
+      // Hex kodu valid mi diye basit bir kontrol
+      let validColor = clr;
+      if (!clr.startsWith("#")) {
+        validColor = `#${clr}`;
+      }
+      setCustomColor(validColor);
+      hasChanges = true;
+    }
+
+    // Eğer URL'den en az bir ayar çekildiyse bildirim göster
+    if (hasChanges) {
+      // Çakışmayı önlemek için minik bir gecikme iyidir
+      setTimeout(() => {
+        toast.info("✨ Seçtiğiniz ürünün ayarları otomatik yüklendi!");
+      }, 500);
+    }
+  }, [searchParams]);
 
   // --- EFFECTS ---
   useEffect(() => {

@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
+        hostname: "placehold.co", // Hata veren site
+      },
+      {
+        protocol: "https",
         hostname: "drive.google.com",
       },
       {

@@ -3,7 +3,14 @@
 import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { AnimatePresence, motion } from "framer-motion";
-import { Coins, LayoutGrid, LogOut, Plus, Wand2 } from "lucide-react";
+import {
+  Coins,
+  LayoutGrid,
+  LogOut,
+  Plus,
+  TrendingUp,
+  Wand2,
+} from "lucide-react";
 import { observer } from "mobx-react-lite";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,10 +25,10 @@ export const Topbar = observer(() => {
     await authStore.logout();
     router.push("/login");
   };
-
   const navLinks = [
     { name: "Oluşturucu", href: "/generator", icon: <Wand2 size={18} /> },
     { name: "Galerim", href: "/gallery", icon: <LayoutGrid size={18} /> },
+    { name: "Popüler", href: "/popular", icon: <TrendingUp size={18} /> }, // Yeni Link
     { name: "Mağazalar", href: "/retailers", icon: <LayoutGrid size={18} /> },
   ];
 
