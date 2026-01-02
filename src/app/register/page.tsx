@@ -25,7 +25,8 @@ const RegisterPage = observer(() => {
       await authStore.register(email, password);
       router.push("/");
     } catch (err: any) {
-      setError(err.message || "Registration failed");
+      // Hata mesajı fallback'i Türkçeleştirildi
+      setError(err.message || "Kayıt başarısız");
     } finally {
       setLoading(false);
     }
@@ -40,9 +41,9 @@ const RegisterPage = observer(() => {
           <div className="w-12 h-12 relative mx-auto mb-4">
             <Image src="/logo.png" alt="Logo" fill className="object-contain" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Create Account</h2>
+          <h2 className="text-2xl font-bold text-gray-900">Hesap Oluştur</h2>
           <p className="text-sm text-gray-500 mt-2">
-            Start visualizing your dream curtains today
+            Hayalinizdeki perdeleri görselleştirmeye bugün başlayın
           </p>
         </div>
 
@@ -56,7 +57,7 @@ const RegisterPage = observer(() => {
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700 ml-1">
-                Email
+                E-posta
               </label>
               <div className="relative">
                 <Mail
@@ -76,7 +77,7 @@ const RegisterPage = observer(() => {
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700 ml-1">
-                Password
+                Şifre
               </label>
               <div className="relative">
                 <Lock
@@ -105,7 +106,7 @@ const RegisterPage = observer(() => {
                 <Loader2 className="animate-spin" size={20} />
               ) : (
                 <>
-                  Sign Up <ArrowRight size={18} />
+                  Kayıt Ol <ArrowRight size={18} />
                 </>
               )}
             </button>
@@ -113,12 +114,12 @@ const RegisterPage = observer(() => {
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
-              Already have an account? {/* text-brand eklendi */}
+              Zaten bir hesabınız var mı? {/* text-brand eklendi */}
               <Link
                 href="/login"
                 className="font-bold hover:underline text-brand"
               >
-                Log In
+                Giriş Yap
               </Link>
             </p>
           </div>

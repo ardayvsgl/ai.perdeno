@@ -2,39 +2,39 @@
 export const PRODUCT_TYPES = [
   {
     id: "tul",
-    label: "Sheer Curtain",
+    label: "Tül Perde",
     value: "sheer tulle curtains",
-    desc: "Light and elegant",
+    desc: "Hafif ve zarif",
   },
   {
     id: "fon",
-    label: "Blackout Curtain",
+    label: "Fon / Blackout",
     value: "thick blackout drapes",
-    desc: "Full coverage & stylish",
+    desc: "Tam kapanma & şık",
   },
   {
     id: "stor",
-    label: "Roller Blind",
+    label: "Stor Perde",
     value: "roller blinds",
-    desc: "Modern and practical",
+    desc: "Modern ve pratik",
   },
   {
     id: "zebra",
-    label: "Zebra Blind",
+    label: "Zebra Perde",
     value: "zebra blinds",
-    desc: "Striped mechanism",
+    desc: "Çizgili mekanizma",
   },
   {
     id: "katlamali",
-    label: "Roman Shade",
+    label: "Katlamalı Perde",
     value: "roman shades",
-    desc: "Classic folding model",
+    desc: "Klasik katlamalı model",
   },
   {
     id: "jaluzi",
-    label: "Venetian Blind",
+    label: "Jaluzi Perde",
     value: "venetian blinds",
-    desc: "Wood or metal slats",
+    desc: "Ahşap veya metal şeritler",
   },
 ];
 
@@ -42,71 +42,71 @@ export const PRODUCT_TYPES = [
 export const SEWING_OPTIONS = [
   {
     id: "s_pile",
-    label: "S-Fold (Wave)",
+    label: "S-Pile (Wag)",
     value: "wave fold style",
-    desc: "Modern wavy look",
+    desc: "Modern dalgalı görünüm",
   },
   {
     id: "normal",
-    label: "Pinch Pleat",
+    label: "Normal Pile",
     value: "pinch pleat style",
-    desc: "Classic pleated stitching",
+    desc: "Klasik pile dikişi",
   },
   {
     id: "amerikan",
-    label: "American Pleat",
+    label: "Amerikan Pile",
     value: "american pleat style",
-    desc: "Double or triple fold",
+    desc: "İkili veya üçlü katlama",
   },
   {
     id: "kusgozu",
-    label: "Grommet (Rustic)",
+    label: "Kuşgözü (Rustik)",
     value: "grommet top with rustic rod",
-    desc: "Ring model for rods",
+    desc: "Boru için halkalı model",
   },
 ];
 
 // --- 3. COLOR OPTIONS ---
 export const COLOR_OPTIONS = [
-  { id: "white", label: "White", value: "white", hex: "#FFFFFF" },
-  { id: "beige", label: "Beige", value: "beige", hex: "#F5F5DC" },
-  { id: "grey", label: "Grey", value: "light grey", hex: "#D3D3D3" },
+  { id: "white", label: "Beyaz", value: "white", hex: "#FFFFFF" },
+  { id: "beige", label: "Bej", value: "beige", hex: "#F5F5DC" },
+  { id: "grey", label: "Gri", value: "light grey", hex: "#D3D3D3" },
   {
     id: "anthracite",
-    label: "Anthracite",
+    label: "Antrasit",
     value: "dark anthracite",
     hex: "#36454F",
   },
-  { id: "navy", label: "Navy Blue", value: "navy blue", hex: "#000080" },
-  { id: "green", label: "Emerald", value: "emerald green", hex: "#50C878" },
-  { id: "brown", label: "Brown", value: "brown", hex: "#8B4513" },
-  { id: "black", label: "Black", value: "black", hex: "#000000" },
+  { id: "navy", label: "Lacivert", value: "navy blue", hex: "#000080" },
+  { id: "green", label: "Zümrüt", value: "emerald green", hex: "#50C878" },
+  { id: "brown", label: "Kahverengi", value: "brown", hex: "#8B4513" },
+  { id: "black", label: "Siyah", value: "black", hex: "#000000" },
 ];
 
 // --- 4. PATTERN OPTIONS ---
 export const PATTERN_OPTIONS = [
   {
     id: "duz",
-    label: "Solid / Plain",
+    label: "Düz / Sade",
     value: "solid color, no pattern",
-    desc: "No pattern, clean look",
+    desc: "Desensiz, temiz görünüm",
   },
   {
     id: "geometrik",
-    label: "Geometric",
+    label: "Geometrik",
     value: "modern geometric pattern",
-    desc: "Modern lines & shapes",
+    desc: "Modern çizgiler & şekiller",
   },
   {
     id: "raporlu",
-    label: "Repeating Pattern",
+    label: "Raporlu Desen",
     value: "seamless repeating intricate pattern",
-    desc: "Regular repeating motifs",
+    desc: "Düzenli tekrarlayan motifler",
   },
   {
     id: "damask",
     label: "Damask",
     value: "classic damask pattern",
-    desc: "Classic embroidered motifs",
+    desc: "Klasik işlemeli motifler",
   },
 ];

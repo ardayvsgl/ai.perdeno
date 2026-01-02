@@ -51,6 +51,7 @@ const GeneratorPage = observer(() => {
 
   useEffect(() => {
     // Frontend'deki prompt oluşturma mantığı
+    // Prompt yapay zeka için olduğu için İngilizce kalması daha sağlıklıdır.
     const generatedPrompt = `
         Product Style: ${selectedProduct.value} featuring ${selectedSewing.value} sewing style.
         Fabric Color: ${customColor} (Ensure this specific hue is dominant).
@@ -74,14 +75,14 @@ const GeneratorPage = observer(() => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!curtainStore.previewImage) {
-      toast.warn("Please upload a room photo first.");
+      toast.warn("Lütfen önce bir oda fotoğrafı yükleyin.");
       return;
     }
     try {
       await curtainStore.generateCurtain();
-      toast.success("Design generated successfully!");
+      toast.success("Tasarım başarıyla oluşturuldu!");
     } catch (err: any) {
-      toast.error(err.message || "Something went wrong.");
+      toast.error(err.message || "Bir şeyler ters gitti.");
     }
   };
 
@@ -108,7 +109,7 @@ const GeneratorPage = observer(() => {
     try {
       const link = document.createElement("a");
       link.href = finalUrl;
-      link.download = `perdeno-ai-${Date.now()}.png`; // İsimlendirme (Drive genelde kendi ismini kullanır ama eklemekte fayda var)
+      link.download = `perdeno-tasarim-${Date.now()}.png`; // İsimlendirme TR yapıldı
       link.target = target;
 
       document.body.appendChild(link);
@@ -137,13 +138,13 @@ const GeneratorPage = observer(() => {
           >
             <div className="bg-white rounded-2xl shadow-sm border border-borderLine p-6">
               <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <Layers className="text-brand" size={24} /> Configuration
+                <Layers className="text-brand" size={24} /> Konfigürasyon
               </h2>
 
               <form onSubmit={handleSubmit} className="space-y-8">
                 {/* 1. Product Type */}
                 <div className="space-y-3">
-                  <SectionLabel text="Product Type" />
+                  <SectionLabel text="Ürün Tipi" />
                   <div className="grid grid-cols-2 gap-2">
                     {PRODUCT_TYPES.map((item) => (
                       <SelectionCard
@@ -158,7 +159,7 @@ const GeneratorPage = observer(() => {
 
                 {/* 2. Sewing Style */}
                 <div className="space-y-3">
-                  <SectionLabel text="Sewing Style" />
+                  <SectionLabel text="Dikiş Stili" />
                   <div className="grid grid-cols-2 gap-2">
                     {SEWING_OPTIONS.map((item) => (
                       <SelectionCard
@@ -173,7 +174,7 @@ const GeneratorPage = observer(() => {
 
                 {/* 3. Infinite Color Picker */}
                 <div className="space-y-3">
-                  <SectionLabel text="Curtain Color" />
+                  <SectionLabel text="Perde Rengi" />
                   <div className="p-1 rounded-xl border border-borderLine bg-gray-50">
                     <div
                       className="flex items-center gap-3 p-2 cursor-pointer"
@@ -185,7 +186,7 @@ const GeneratorPage = observer(() => {
                       />
                       <div className="flex-1">
                         <p className="text-xs text-gray-500 font-medium">
-                          Selected Color
+                          Seçilen Renk
                         </p>
                         <p className="text-sm font-bold font-mono text-gray-700 uppercase">
                           {customColor}
@@ -219,7 +220,7 @@ const GeneratorPage = observer(() => {
 
                             <div className="w-full">
                               <p className="text-xs font-bold text-gray-400 mb-2 uppercase">
-                                Quick Presets
+                                Hızlı Seçimler
                               </p>
                               <div className="flex gap-2 flex-wrap">
                                 {COLOR_OPTIONS.map((c) => (
@@ -247,7 +248,7 @@ const GeneratorPage = observer(() => {
 
                 {/* 4. Pattern */}
                 <div className="space-y-3">
-                  <SectionLabel text="Pattern / Texture" />
+                  <SectionLabel text="Desen / Doku" />
                   <div className="grid grid-cols-2 gap-2">
                     {PATTERN_OPTIONS.map((item) => (
                       <SelectionCard
@@ -270,11 +271,11 @@ const GeneratorPage = observer(() => {
                 >
                   {curtainStore.isLoading ? (
                     <>
-                      <Loader2 className="animate-spin" /> Designing...
+                      <Loader2 className="animate-spin" /> Tasarlanıyor...
                     </>
                   ) : (
                     <>
-                      <Wand2 /> Generate Design
+                      <Wand2 /> Tasarımı Oluştur
                     </>
                   )}
                 </motion.button>
@@ -293,7 +294,7 @@ const GeneratorPage = observer(() => {
             <div className="bg-white rounded-3xl p-2 shadow-lg border border-gray-100">
               <div className="bg-slate-50 rounded-2xl p-6 border-2 border-dashed border-gray-200 relative group transition-all hover:border-brand/30">
                 <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-gray-500 shadow-sm border border-gray-100">
-                  ORIGINAL ROOM
+                  ORİJİNAL ODA
                 </div>
 
                 <input
@@ -313,17 +314,17 @@ const GeneratorPage = observer(() => {
                       <UploadCloud size={28} />
                     </div>
                     <h3 className="text-base font-bold text-gray-700">
-                      Click to Upload
+                      Yüklemek için Tıklayın
                     </h3>
                     <p className="text-xs text-gray-500 mt-1">
-                      Supports JPG, PNG (Max 10MB)
+                      JPG, PNG Desteklenir (Maks 10MB)
                     </p>
                   </div>
                 ) : (
                   <div className="relative w-full h-[250px] lg:h-[300px] rounded-xl overflow-hidden shadow-inner">
                     <Image
                       src={curtainStore.previewImage}
-                      alt="Original"
+                      alt="Orijinal"
                       fill
                       className="object-cover"
                     />
@@ -353,7 +354,7 @@ const GeneratorPage = observer(() => {
             {/* 2. OUTPUT AREA */}
             <div className="bg-white rounded-3xl p-2 shadow-2xl border border-gray-100 min-h-[450px] relative">
               <div className="absolute top-6 left-6 z-10 bg-brand text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-brand/20 flex items-center gap-1">
-                <Sparkles size={12} /> AI GENERATED
+                <Sparkles size={12} /> PerdenoAI İLE ÜRETİLDİ
               </div>
 
               <div className="w-full h-[500px] bg-gray-900 rounded-2xl overflow-hidden relative flex items-center justify-center">
@@ -368,10 +369,10 @@ const GeneratorPage = observer(() => {
                         <Wand2 size={32} />
                       </div>
                       <h3 className="text-white text-lg font-bold mb-2">
-                        Ready to Design
+                        Tasarıma Hazır
                       </h3>
                       <p className="text-sm text-gray-400">
-                        Upload a photo above, configure on the left.
+                        Yukarıdan bir fotoğraf yükleyin, soldan ayarları yapın.
                       </p>
                     </motion.div>
                   )}
@@ -386,7 +387,7 @@ const GeneratorPage = observer(() => {
                     >
                       <Loader2 className="w-12 h-12 text-brand animate-spin" />
                       <p className="text-white font-medium animate-pulse">
-                        Rendering textures...
+                        Dokular işleniyor...
                       </p>
                     </motion.div>
                   )}
@@ -400,7 +401,7 @@ const GeneratorPage = observer(() => {
                     >
                       <Image
                         src={curtainStore.resultImage}
-                        alt="Generated Result"
+                        alt="Oluşturulan Sonuç"
                         fill
                         className="object-cover"
                       />
@@ -419,7 +420,7 @@ const GeneratorPage = observer(() => {
                           onClick={handleDownload}
                           className="bg-brand hover:bg-brand/90 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg flex items-center gap-2 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300"
                         >
-                          <Download size={16} /> Download
+                          <Download size={16} /> İndir
                         </button>
                       </div>
                     </motion.div>
@@ -443,12 +444,12 @@ const HeaderSection = () => (
     className="text-center mb-10"
   >
     <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold border border-borderLine bg-brand/5 text-brand mb-4">
-      <Sparkles size={12} className="mr-1.5" /> AI INTERIOR ARCHITECT
+      <Sparkles size={12} className="mr-1.5" /> PerdenoAI İÇ MİMAR
     </span>
     <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-main mb-3">
-      Visualize Your{" "}
+      Yeni Perdelerinizi{" "}
       <span className="text-brand decoration-4 decoration-brand/20 underline-offset-4">
-        New Curtains
+        Görselleştirin
       </span>
     </h1>
   </motion.div>

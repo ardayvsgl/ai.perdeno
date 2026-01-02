@@ -130,10 +130,11 @@ const GalleryPage = observer(() => {
         >
           <div>
             <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
-              Your Design History
+              Tasarım Geçmişiniz
             </h1>
             <p className="text-gray-500 mt-2 text-lg">
-              View and download your previously generated curtain designs.
+              Önceden oluşturduğunuz perde tasarımlarını görüntüleyin ve
+              indirin.
             </p>
           </div>
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
@@ -141,7 +142,7 @@ const GalleryPage = observer(() => {
               href="/"
               className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-bold shadow-lg shadow-teal-900/20 transition-all bg-brand hover:bg-brand/90"
             >
-              <Sparkles size={20} /> New Design
+              <Sparkles size={20} /> Yeni Tasarım
             </Link>
           </motion.div>
         </motion.div>
@@ -157,17 +158,17 @@ const GalleryPage = observer(() => {
               <ImageIcon size={48} className="text-gray-400" />
             </div>
             <h3 className="text-2xl font-bold text-gray-900 mb-3">
-              No designs yet
+              Henüz tasarım yok
             </h3>
             <p className="text-gray-500 max-w-md mx-auto text-lg leading-relaxed">
-              Upload a room photo and start generating curtain designs to see
-              them here.
+              Burada listelenmesi için bir oda fotoğrafı yükleyin ve tasarım
+              oluşturmaya başlayın.
             </p>
             <Link
               href="/"
               className="mt-8 font-bold text-lg hover:underline flex items-center gap-2 text-brand"
             >
-              Go to Generator &rarr;
+              Oluşturucuya Git &rarr;
             </Link>
           </motion.div>
         )}
@@ -208,7 +209,7 @@ const GalleryPage = observer(() => {
                         window.open(item.generated_image_url, "_blank")
                       }
                       className="p-3.5 bg-white/90 backdrop-blur rounded-full text-gray-800 hover:text-teal-700 shadow-xl transition-colors cursor-pointer"
-                      title="View Full Size"
+                      title="Tam Boyut Görüntüle"
                     >
                       <Maximize2 size={22} />
                     </motion.button>
@@ -220,11 +221,11 @@ const GalleryPage = observer(() => {
                         e.stopPropagation();
                         handleDownload(
                           item.generated_image_url,
-                          `curtain-${item.id}.png`
+                          `perdeno-${item.id}.png`
                         );
                       }}
                       className="p-3.5 bg-white/90 backdrop-blur rounded-full text-gray-800 hover:text-teal-700 shadow-xl transition-colors cursor-pointer"
-                      title="Download File"
+                      title="Dosyayı İndir"
                     >
                       <Download size={22} />
                     </motion.button>
@@ -233,7 +234,7 @@ const GalleryPage = observer(() => {
                   {/* Date Badge */}
                   <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
                     <Calendar size={12} />
-                    {new Date(item.created_at).toLocaleDateString()}
+                    {new Date(item.created_at).toLocaleDateString("tr-TR")}
                   </div>
                 </div>
 
@@ -243,7 +244,7 @@ const GalleryPage = observer(() => {
                     <div className="flex items-center gap-2 mb-3">
                       <span className="w-2 h-2 rounded-full ring-2 ring-offset-1 bg-brand"></span>
                       <p className="text-xs font-extrabold uppercase tracking-widest text-brand">
-                        Prompt
+                        Tasarım Komutu
                       </p>
                     </div>
                     <p

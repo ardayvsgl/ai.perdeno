@@ -20,8 +20,8 @@ export const Topbar = observer(() => {
   };
 
   const navLinks = [
-    { name: "Generator", href: "/generator", icon: <Wand2 size={18} /> },
-    { name: "My Gallery", href: "/gallery", icon: <LayoutGrid size={18} /> },
+    { name: "Oluşturucu", href: "/generator", icon: <Wand2 size={18} /> },
+    { name: "Galerim", href: "/gallery", icon: <LayoutGrid size={18} /> },
     { name: "Mağazalar", href: "/retailers", icon: <LayoutGrid size={18} /> },
   ];
 
@@ -118,7 +118,7 @@ export const Topbar = observer(() => {
           <button
             onClick={handleLogout}
             className="cursor-pointer relative flex items-center justify-center w-10 h-10 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all duration-300 group overflow-hidden"
-            title="Logout"
+            title="Çıkış Yap"
           >
             <LogOut
               size={20}

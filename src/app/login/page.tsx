@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+// const ACCENT kaldırıldı, artık CSS variable kullanılıyor.
+
 const LoginPage = observer(() => {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -23,7 +25,8 @@ const LoginPage = observer(() => {
       await authStore.login(email, password);
       router.push("/");
     } catch (err: any) {
-      setError(err.message || "Login failed");
+      // Backend hatası gelmezse varsayılan mesajı çevirdik
+      setError(err.message || "Giriş başarısız");
     } finally {
       setLoading(false);
     }
@@ -39,9 +42,11 @@ const LoginPage = observer(() => {
             {/* Logo path'in projenle aynı olduğundan emin ol */}
             <Image src="/logo.png" alt="Logo" fill className="object-contain" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Welcome Back</h2>
+          <h2 className="text-2xl font-bold text-gray-900">
+            Tekrar Hoş Geldiniz
+          </h2>
           <p className="text-sm text-gray-500 mt-2">
-            Sign in to access your AI designs
+            Yapay zeka tasarımlarınıza erişmek için giriş yapın
           </p>
         </div>
 
@@ -55,7 +60,7 @@ const LoginPage = observer(() => {
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700 ml-1">
-                Email
+                E-posta
               </label>
               <div className="relative">
                 <Mail
@@ -75,7 +80,7 @@ const LoginPage = observer(() => {
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700 ml-1">
-                Password
+                Şifre
               </label>
               <div className="relative">
                 <Lock
@@ -103,7 +108,7 @@ const LoginPage = observer(() => {
                 <Loader2 className="animate-spin" size={20} />
               ) : (
                 <>
-                  Sign In <ArrowRight size={18} />
+                  Giriş Yap <ArrowRight size={18} />
                 </>
               )}
             </button>
@@ -111,12 +116,12 @@ const LoginPage = observer(() => {
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
-              Don&apos;t have an account?{" "}
+              Hesabınız yok mu?{" "}
               <Link
                 href="/register"
                 className="font-bold hover:underline text-brand"
               >
-                Sign Up
+                Kayıt Ol
               </Link>
             </p>
           </div>
