@@ -9,6 +9,10 @@ export interface GalleryItem {
   original_image_url: string;
   generated_image_url: string;
   token_cost: number;
+  product_type: string;
+  fabric_pattern: string;
+  sewing_style: string;
+  color_hex: string;
 }
 
 class GalleryStore {

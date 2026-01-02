@@ -3,19 +3,26 @@ import { makeAutoObservable, runInAction } from "mobx";
 import { authStore } from "./authStore";
 import { galleryStore } from "./galleryStore";
 
+// Frontend'den gelecek konfigürasyon verisinin tipi
+export interface GeneratorConfig {
+  productValue: string;
+  sewingValue: string;
+  patternValue: string;
+  colorHex: string;
+  productId?: string;
+  sewingId?: string;
+}
+
 class CurtainStore {
   // States
   isLoading = false;
   previewImage: string | null = null;
   resultImage: string | null = null;
-  prompt = "";
   error: string | null = null;
   tokens = 0;
 
   constructor() {
     makeAutoObservable(this);
-    this.prompt =
-      "Heavy luxury velvet curtains in deep emerald green, floor-to-ceiling, elegant pleats, gold curtain rod, dramatic lighting.";
   }
 
   get userId() {
@@ -42,11 +49,6 @@ class CurtainStore {
     }
   }
 
-  setPrompt(text: string) {
-    this.prompt = text;
-    this.error = null;
-  }
-
   setFile(file: File) {
     if (!file.type.startsWith("image/")) {
       this.error = "Please select a valid image file.";
@@ -70,13 +72,14 @@ class CurtainStore {
     this.error = null;
   }
 
-  // Fonksiyon artık Promise döndürüyor ve hata fırlatıyor
-  async generateCurtain() {
+  // --- GÜNCELLENEN KISIM ---
+  // Artık dışarıdan config objesi alıyor
+  async generateCurtain(config: GeneratorConfig) {
     // 1. Validation Logic
     if (!this.previewImage) {
-      const msg = "Please upload a room photo first.";
+      const msg = "Lütfen önce bir oda fotoğrafı yükleyin.";
       this.error = msg;
-      throw new Error(msg); // UI yakalasın diye fırlatıyoruz
+      throw new Error(msg);
     }
 
     // 2. State Setup
@@ -85,40 +88,39 @@ class CurtainStore {
     this.resultImage = null;
 
     try {
-      // 3. API Call
       const { data, error } = await supabase.functions.invoke(
         "generate-curtain",
         {
           body: {
             image: this.previewImage,
-            prompt: this.prompt,
+            config: config, // { productValue, sewingValue, colorHex, ... }
           },
         }
       );
 
       if (error) {
-        throw new Error(error.message || "Failed to connect to AI service.");
+        throw new Error(error.message || "Yapay zeka servisine bağlanılamadı.");
       }
 
       if (!data?.resultImage) {
-        throw new Error("No image returned from AI service.");
+        throw new Error("Servisten görüntü alınamadı.");
       }
 
       // 4. Success Handling
       runInAction(() => {
         this.resultImage = data.resultImage;
+
+        // Galeri ve token bilgilerini güncelle
         if (galleryStore.images.length !== 0) galleryStore.fetchUserImages();
         this.fetchUserTokens();
       });
-
-      // Başarılı olduğunda sessizce bitir, UI toast gösterecek.
     } catch (err: any) {
       // 5. Error Handling
       runInAction(() => {
         console.error(err);
-        this.error = err.message || "An unexpected error occurred.";
+        this.error = err.message || "Beklenmedik bir hata oluştu.";
       });
-      throw err; // Hatayı UI'a geri fırlat
+      throw err;
     } finally {
       runInAction(() => {
         this.isLoading = false;

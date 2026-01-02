@@ -25,12 +25,6 @@ export const PRODUCT_TYPES = [
     desc: "Çizgili mekanizma",
   },
   {
-    id: "katlamali",
-    label: "Katlamalı Perde",
-    value: "roman shades",
-    desc: "Klasik katlamalı model",
-  },
-  {
     id: "jaluzi",
     label: "Jaluzi Perde",
     value: "venetian blinds",

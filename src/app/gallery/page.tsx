@@ -3,7 +3,7 @@
 import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { galleryStore } from "@/stores/galleryStore";
-import { AnimatePresence, motion, Variants } from "framer-motion"; // AnimatePresence import edildi
+import { AnimatePresence, motion, Variants } from "framer-motion";
 import {
   Calendar,
   Download,
@@ -15,7 +15,7 @@ import {
   Palette,
   Scissors,
   Sparkles,
-  X, // X ikonu import edildi
+  X,
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import Image from "next/image";
@@ -58,7 +58,6 @@ const GalleryPage = observer(() => {
   const { session, isLoading: isAuthLoading } = authStore;
   const { images, isLoading: isGalleryLoading, fetchUserImages } = galleryStore;
 
-  // --- YENİ STATE: Büyütülen Resim ---
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,7 +69,6 @@ const GalleryPage = observer(() => {
     }
   }, [session]);
 
-  // --- ESC TUŞU İLE KAPATMA ---
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelectedImage(null);
@@ -79,33 +77,19 @@ const GalleryPage = observer(() => {
     return () => window.removeEventListener("keydown", handleEsc);
   }, []);
 
-  // --- HELPER: Prompt Ayrıştırıcı ---
-  const parsePrompt = (prompt: string) => {
-    const productMatch = prompt.match(/Product Style: (.*?) featuring/);
-    const sewingMatch = prompt.match(/featuring (.*?) sewing style/);
-    const colorMatch = prompt.match(/Fabric Color: (.*?) \(Ensure/);
-    const patternMatch = prompt.match(/Fabric Pattern: (.*?) texture/);
-
-    const rawProduct = productMatch ? productMatch[1] : "";
-    const rawSewing = sewingMatch ? sewingMatch[1] : "";
-    const rawColor = colorMatch ? colorMatch[1] : "#000000";
-    const rawPattern = patternMatch ? patternMatch[1] : "";
-
-    return {
-      product: getLabelByValue(PRODUCT_TYPES, rawProduct) || rawProduct,
-      sewing: getLabelByValue(SEWING_OPTIONS, rawSewing) || rawSewing,
-      colorHex: rawColor,
-      colorName: getColorNameByHex(rawColor),
-      pattern: getLabelByValue(PATTERN_OPTIONS, rawPattern) || rawPattern,
-    };
-  };
-
+  // --- HELPER: Value/ID -> Label (Türkçe İsim) Çevirici ---
   const getLabelByValue = (list: any[], value: string) => {
-    const found = list.find((item) => item.value === value);
-    return found ? found.label : null;
+    if (!value) return "Bilinmiyor";
+    // Hem 'value' (string tanım) hem 'id' (short code) kontrolü yapıyoruz, garanti olsun
+    const found = list.find(
+      (item) => item.value === value || item.id === value
+    );
+    return found ? found.label : value;
   };
 
+  // --- HELPER: Hex -> Renk İsmi Çevirici ---
   const getColorNameByHex = (hex: string) => {
+    if (!hex) return "Özel Renk";
     const found = COLOR_OPTIONS.find(
       (c) => c.hex.toLowerCase() === hex.toLowerCase()
     );
@@ -212,7 +196,15 @@ const GalleryPage = observer(() => {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
           >
             {images.map((item) => {
-              const details = parsePrompt(item.prompt);
+              // ARTIK PROMPT PARSE YOK - Direkt veritabanı sütunlarını kullanıyoruz
+              // item.product_type vb. backend'den geliyor olmalı (GalleryStore'daki select sorgusunu kontrol etmeyi unutma: select('*'))
+              const displayData = {
+                product: getLabelByValue(PRODUCT_TYPES, item.product_type),
+                sewing: getLabelByValue(SEWING_OPTIONS, item.sewing_style),
+                pattern: getLabelByValue(PATTERN_OPTIONS, item.fabric_pattern),
+                colorHex: item.color_hex || "#000000",
+                colorName: getColorNameByHex(item.color_hex),
+              };
 
               return (
                 <motion.div
@@ -236,7 +228,7 @@ const GalleryPage = observer(() => {
 
                       {/* Actions Overlay */}
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-3 backdrop-blur-[3px]">
-                        {/* 1. MAXIMIZE BUTTON (UPDATED) */}
+                        {/* 1. MAXIMIZE */}
                         <div className="relative group/btn">
                           <Tooltip text="Büyüt" />
                           <motion.button
@@ -244,14 +236,14 @@ const GalleryPage = observer(() => {
                             whileTap={{ scale: 0.9 }}
                             onClick={() =>
                               setSelectedImage(item.generated_image_url)
-                            } // YENİ: State güncelleme
+                            }
                             className="p-3 bg-white/90 backdrop-blur rounded-full text-gray-700 hover:text-brand shadow-xl transition-colors cursor-pointer"
                           >
                             <Maximize2 size={20} />
                           </motion.button>
                         </div>
 
-                        {/* 2. DOWNLOAD BUTTON */}
+                        {/* 2. DOWNLOAD */}
                         <div className="relative group/btn">
                           <Tooltip text="İndir" />
                           <motion.button
@@ -270,7 +262,7 @@ const GalleryPage = observer(() => {
                           </motion.button>
                         </div>
 
-                        {/* 3. FIND STORE BUTTON */}
+                        {/* 3. FIND STORE */}
                         <div className="relative group/btn">
                           <Tooltip text="Mağaza Bul" />
                           <Link href="/retailers" passHref>
@@ -298,16 +290,16 @@ const GalleryPage = observer(() => {
                       <div className="flex items-start justify-between">
                         <div>
                           <h4 className="font-bold text-gray-900 text-lg leading-tight">
-                            {details.product}
+                            {displayData.product}
                           </h4>
                           <span className="text-xs text-gray-400 font-medium uppercase tracking-wider">
-                            {details.colorName}
+                            {displayData.colorName}
                           </span>
                         </div>
                         <div
                           className="w-8 h-8 rounded-full border border-gray-200 shadow-sm shrink-0"
-                          style={{ backgroundColor: details.colorHex }}
-                          title={details.colorHex}
+                          style={{ backgroundColor: displayData.colorHex }}
+                          title={displayData.colorHex}
                         />
                       </div>
 
@@ -316,14 +308,17 @@ const GalleryPage = observer(() => {
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="flex items-center gap-2 text-gray-600 bg-gray-50 p-2 rounded-lg border border-gray-100">
                           <Scissors size={14} className="text-brand shrink-0" />
-                          <span className="truncate" title={details.sewing}>
-                            {details.sewing}
+                          <span className="truncate" title={displayData.sewing}>
+                            {displayData.sewing}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-gray-600 bg-gray-50 p-2 rounded-lg border border-gray-100">
                           <Palette size={14} className="text-brand shrink-0" />
-                          <span className="truncate" title={details.pattern}>
-                            {details.pattern}
+                          <span
+                            className="truncate"
+                            title={displayData.pattern}
+                          >
+                            {displayData.pattern}
                           </span>
                         </div>
                       </div>
@@ -345,7 +340,7 @@ const GalleryPage = observer(() => {
         </main>
       </div>
 
-      {/* --- LIGHTBOX / MODAL --- */}
+      {/* --- LIGHTBOX --- */}
       <AnimatePresence>
         {selectedImage && (
           <motion.div
@@ -353,9 +348,8 @@ const GalleryPage = observer(() => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-sm p-4 md:p-8"
-            onClick={() => setSelectedImage(null)} // Arka plana tıklayınca kapat
+            onClick={() => setSelectedImage(null)}
           >
-            {/* Kapatma Butonu */}
             <motion.button
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -366,14 +360,13 @@ const GalleryPage = observer(() => {
               <X size={32} />
             </motion.button>
 
-            {/* Resim */}
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className="relative w-full h-full max-w-6xl max-h-[90vh] rounded-xl overflow-hidden shadow-2xl"
-              onClick={(e) => e.stopPropagation()} // Resme tıklayınca kapanmasın
+              onClick={(e) => e.stopPropagation()}
             >
               <Image
                 src={selectedImage}

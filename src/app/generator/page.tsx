@@ -33,9 +33,7 @@ import {
 const GeneratorPage = observer(() => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { session } = authStore;
-
-  // --- STATE ---
-  const searchParams = useSearchParams(); // EKLENDİ: URL parametrelerini oku
+  const searchParams = useSearchParams();
 
   // --- STATE ---
   const [selectedProduct, setSelectedProduct] = useState(PRODUCT_TYPES[0]);
@@ -44,18 +42,15 @@ const GeneratorPage = observer(() => {
   const [customColor, setCustomColor] = useState(COLOR_OPTIONS[1].hex);
   const [showColorPicker, setShowColorPicker] = useState(false);
 
-  // --- YENİ EFFECT: URL'den gelen veriyi işle ---
-  // --- YENİ EFFECT: URL'den gelen veriyi işle ---
+  // --- URL PARAMETRELERİNİ OKUMA (Aynı kaldı) ---
   useEffect(() => {
-    // URL'deki parametreleri al
     const pId = searchParams.get("product");
     const sId = searchParams.get("sewing");
     const patId = searchParams.get("pattern");
     const clr = searchParams.get("color");
 
-    let hasChanges = false; // Değişiklik yapıldı mı kontrolü
+    let hasChanges = false;
 
-    // Eşleşen ürün varsa state'i güncelle
     if (pId) {
       const found = PRODUCT_TYPES.find((item) => item.id === pId);
       if (found) {
@@ -81,7 +76,6 @@ const GeneratorPage = observer(() => {
     }
 
     if (clr) {
-      // Hex kodu valid mi diye basit bir kontrol
       let validColor = clr;
       if (!clr.startsWith("#")) {
         validColor = `#${clr}`;
@@ -90,33 +84,19 @@ const GeneratorPage = observer(() => {
       hasChanges = true;
     }
 
-    // Eğer URL'den en az bir ayar çekildiyse bildirim göster
     if (hasChanges) {
-      // Çakışmayı önlemek için minik bir gecikme iyidir
       setTimeout(() => {
         toast.info("✨ Seçtiğiniz ürünün ayarları otomatik yüklendi!");
       }, 500);
     }
   }, [searchParams]);
 
-  // --- EFFECTS ---
+  // --- AUTH KONTROLÜ ---
   useEffect(() => {
     if (session?.user?.id && curtainStore.tokens === 0) {
       curtainStore.fetchUserTokens();
     }
   }, [session, curtainStore.tokens]);
-
-  useEffect(() => {
-    // Frontend'deki prompt oluşturma mantığı
-    // Prompt yapay zeka için olduğu için İngilizce kalması daha sağlıklıdır.
-    const generatedPrompt = `
-        Product Style: ${selectedProduct.value} featuring ${selectedSewing.value} sewing style.
-        Fabric Color: ${customColor} (Ensure this specific hue is dominant).
-        Fabric Pattern: ${selectedPattern.value} texture.
-        Atmosphere: Luxury interior, natural lighting, highly detailed fabric folds, 8k architectural visualization.
-      `;
-    curtainStore.setPrompt(generatedPrompt.trim().replace(/\s+/g, " "));
-  }, [selectedProduct, selectedSewing, customColor, selectedPattern]);
 
   // --- HANDLERS ---
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,15 +115,28 @@ const GeneratorPage = observer(() => {
       toast.warn("Lütfen önce bir oda fotoğrafı yükleyin.");
       return;
     }
+
     try {
-      await curtainStore.generateCurtain();
+      // Prompt oluşturmak yerine, verileri ham obje (payload) olarak gönderiyoruz.
+      // Store'daki generateCurtain fonksiyonunu bu objeyi alacak şekilde güncellemelisin.
+      const configPayload = {
+        productValue: selectedProduct.value, // örn: "sheer tulle curtains"
+        sewingValue: selectedSewing.value, // örn: "wave fold style"
+        patternValue: selectedPattern.value, // örn: "solid color"
+        colorHex: customColor, // örn: "#F5F5DC"
+      };
+
+      // Store'a parametreleri gönderiyoruz
+      // NOT: curtainStore.generateCurtain(configPayload) şeklinde store'u güncellemelisin.
+      await curtainStore.generateCurtain(configPayload);
+
       toast.success("Tasarım başarıyla oluşturuldu!");
     } catch (err: any) {
       toast.error(err.message || "Bir şeyler ters gitti.");
     }
   };
 
-  // --- GOOGLE DRIVE UYUMLU DOWNLOAD HANDLE ---
+  // --- GOOGLE DRIVE DOWNLOAD ---
   const handleDownload = () => {
     if (!curtainStore.resultImage) return;
 
@@ -151,30 +144,25 @@ const GeneratorPage = observer(() => {
     let finalUrl = originalUrl;
     let target = "_blank";
 
-    // 1. Google Drive Link Kontrolü ve Dönüştürme
     const driveRegex =
       /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([-a-zA-Z0-9_]+)/;
     const match = originalUrl.match(driveRegex);
 
     if (match && match[1]) {
-      // Drive ise "Export=Download" formatına çevir ve sayfada kal (_self)
       finalUrl = `https://drive.google.com/uc?export=download&id=${match[1]}`;
       target = "_self";
     }
 
-    // 2. Link oluştur ve tıkla
     try {
       const link = document.createElement("a");
       link.href = finalUrl;
-      link.download = `perdeno-tasarim-${Date.now()}.png`; // İsimlendirme TR yapıldı
+      link.download = `perdeno-tasarim-${Date.now()}.png`;
       link.target = target;
-
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     } catch (error) {
       console.error("Download trigger failed:", error);
-      // Fallback
       window.open(originalUrl, "_blank");
     }
   };
