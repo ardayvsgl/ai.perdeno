@@ -2,5 +2,5 @@ import { redirect } from "next/navigation";
 
 export default function Home() {
   // Kullanıcı ana sayfaya düştüğü an yönlendirilir
-  redirect("/generator");
+  redirect("/image-generation");
 }

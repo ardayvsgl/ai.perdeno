@@ -97,7 +97,7 @@ export default function PopularPage() {
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   <Link
                     href={{
-                      pathname: "/generator",
+                      pathname: "/image-generation",
                       query: {
                         product: product.config?.productId,
                         sewing: product.config?.sewingId,
@@ -179,7 +179,7 @@ export default function PopularPage() {
               Yapay zeka ile saniyeler içinde görselleştir.
             </p>
             <Link
-              href="/generator"
+              href="/image-generation"
               className="inline-flex items-center gap-2 bg-brand text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-brand/90 transition-all shadow-lg shadow-brand/20 hover:scale-105"
             >
               <TrendingUp size={20} /> Hemen Tasarla

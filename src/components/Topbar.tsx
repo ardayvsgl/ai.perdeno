@@ -26,7 +26,11 @@ export const Topbar = observer(() => {
     router.push("/login");
   };
   const navLinks = [
-    { name: "Oluşturucu", href: "/generator", icon: <Wand2 size={18} /> },
+    {
+      name: "Oluşturucu",
+      href: "/image-generation",
+      icon: <Wand2 size={18} />,
+    },
     { name: "Galerim", href: "/gallery", icon: <LayoutGrid size={18} /> },
     { name: "Popüler", href: "/popular", icon: <TrendingUp size={18} /> }, // Yeni Link
     { name: "Mağazalar", href: "/retailers", icon: <LayoutGrid size={18} /> },

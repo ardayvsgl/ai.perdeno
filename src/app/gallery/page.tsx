@@ -154,7 +154,7 @@ const GalleryPage = observer(() => {
             </div>
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
               <Link
-                href="/generator"
+                href="/image-generation"
                 className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-bold shadow-lg shadow-teal-900/20 transition-all bg-brand hover:bg-brand/90"
               >
                 <Sparkles size={20} /> Yeni Tasarım
@@ -180,7 +180,7 @@ const GalleryPage = observer(() => {
                 oluşturmaya başlayın.
               </p>
               <Link
-                href="/generator"
+                href="/image-generation"
                 className="mt-8 font-bold text-lg hover:underline flex items-center gap-2 text-brand"
               >
                 Oluşturucuya Git &rarr;

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -30,7 +30,7 @@ import {
   SEWING_OPTIONS,
 } from "../../const";
 
-const GeneratorPage = observer(() => {
+const GeneratorContent = observer(() => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { session } = authStore;
   const searchParams = useSearchParams();
@@ -537,4 +537,11 @@ const SelectionCard = ({ item, isSelected, onClick, description }: any) => (
   </div>
 );
 
+const GeneratorPage = () => {
+  return (
+    <Suspense fallback={<div>Yükleniyor...</div>}>
+      <GeneratorContent />
+    </Suspense>
+  );
+};
 export default GeneratorPage;
