@@ -4,101 +4,161 @@ import { authStore } from "@/stores/authStore";
 import { curtainStore } from "@/stores/curtainStore";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowDown,
   CheckCircle2,
   Download,
   Layers,
   Loader2,
   Palette,
-  Sparkles,
+  Plus,
+  Trash2,
   UploadCloud,
   Wand2,
   X,
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import Image from "next/image";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-import { useSearchParams } from "next/navigation";
+// IMPORT DATA AND TYPES FROM CONST
 import {
   COLOR_OPTIONS,
+  OptionType,
   PATTERN_OPTIONS,
   PRODUCT_TYPES,
+  ProductType,
   SEWING_OPTIONS,
 } from "../../const";
 
+// --- LOCAL TYPES ---
+interface Layer {
+  id: string;
+  product: ProductType;
+  sewing?: OptionType;
+  pattern?: OptionType;
+  color: string;
+}
+
+// --- MAIN COMPONENT ---
 const GeneratorContent = observer(() => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { session } = authStore;
   const searchParams = useSearchParams();
 
   // --- STATE ---
-  const [selectedProduct, setSelectedProduct] = useState(PRODUCT_TYPES[0]);
-  const [selectedSewing, setSelectedSewing] = useState(SEWING_OPTIONS[0]);
-  const [selectedPattern, setSelectedPattern] = useState(PATTERN_OPTIONS[0]);
-  const [customColor, setCustomColor] = useState(COLOR_OPTIONS[1].hex);
+  const [layers, setLayers] = useState<Layer[]>([
+    {
+      id: "layer-1",
+      product: PRODUCT_TYPES[0], // Default: Tül
+      sewing: SEWING_OPTIONS[0],
+      pattern: PATTERN_OPTIONS[0],
+      color: COLOR_OPTIONS[0].hex!,
+    },
+  ]);
+
+  const [activeLayerId, setActiveLayerId] = useState<string>("layer-1");
   const [showColorPicker, setShowColorPicker] = useState(false);
 
-  // --- URL PARAMETRELERİNİ OKUMA (Aynı kaldı) ---
+  // Computed: Active Layer
+  const activeLayer = useMemo(
+    () => layers.find((l) => l.id === activeLayerId) || layers[0],
+    [layers, activeLayerId]
+  );
+
+  // --- URL PARAMS HANDLER ---
   useEffect(() => {
     const pId = searchParams.get("product");
-    const sId = searchParams.get("sewing");
-    const patId = searchParams.get("pattern");
-    const clr = searchParams.get("color");
-
-    let hasChanges = false;
-
     if (pId) {
       const found = PRODUCT_TYPES.find((item) => item.id === pId);
-      if (found) {
-        setSelectedProduct(found);
-        hasChanges = true;
-      }
-    }
-
-    if (sId) {
-      const found = SEWING_OPTIONS.find((item) => item.id === sId);
-      if (found) {
-        setSelectedSewing(found);
-        hasChanges = true;
-      }
-    }
-
-    if (patId) {
-      const found = PATTERN_OPTIONS.find((item) => item.id === patId);
-      if (found) {
-        setSelectedPattern(found);
-        hasChanges = true;
-      }
-    }
-
-    if (clr) {
-      let validColor = clr;
-      if (!clr.startsWith("#")) {
-        validColor = `#${clr}`;
-      }
-      setCustomColor(validColor);
-      hasChanges = true;
-    }
-
-    if (hasChanges) {
-      setTimeout(() => {
-        toast.info("✨ Seçtiğiniz ürünün ayarları otomatik yüklendi!");
-      }, 500);
+      if (found) updateLayer(activeLayerId, "product", found);
     }
   }, [searchParams]);
 
-  // --- AUTH KONTROLÜ ---
-  useEffect(() => {
-    if (session?.user?.id && curtainStore.tokens === 0) {
-      curtainStore.fetchUserTokens();
-    }
-  }, [session, curtainStore.tokens]);
+  // --- LAYER MANAGERS ---
+  const addLayer = () => {
+    if (layers.length >= 2) return;
 
-  // --- HANDLERS ---
+    const newId = `layer-${Date.now()}`;
+    const newLayer: Layer = {
+      id: newId,
+      product: PRODUCT_TYPES[1], // Default: Fon
+      sewing: SEWING_OPTIONS[0],
+      pattern: PATTERN_OPTIONS[0],
+      color: "#36454F",
+    };
+
+    setLayers([...layers, newLayer]);
+    setActiveLayerId(newId);
+    toast.success("Yeni katman eklendi.");
+  };
+
+  const removeLayer = (id: string) => {
+    if (layers.length <= 1) {
+      toast.warn("En az bir perde olmalıdır.");
+      return;
+    }
+    const newLayers = layers.filter((l) => l.id !== id);
+    setLayers(newLayers);
+    setActiveLayerId(newLayers[0].id);
+  };
+
+  const updateLayer = (layerId: string, field: keyof Layer, value: any) => {
+    setLayers((prev) =>
+      prev.map((layer) => {
+        if (layer.id !== layerId) return layer;
+
+        // Ürün değiştiğinde özellik kontrolü (features)
+        if (field === "product") {
+          const newProduct = value as ProductType;
+          const supportsSewing = newProduct.features.includes("sewing");
+          const supportsPattern = newProduct.features.includes("pattern");
+
+          return {
+            ...layer,
+            product: newProduct,
+            sewing: supportsSewing
+              ? layer.sewing || SEWING_OPTIONS[0]
+              : undefined,
+            pattern: supportsPattern
+              ? layer.pattern || PATTERN_OPTIONS[0]
+              : undefined,
+          };
+        }
+
+        return { ...layer, [field]: value };
+      })
+    );
+  };
+
+  // --- SUBMIT HANDLER ---
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!curtainStore.previewImage) {
+      toast.warn("Lütfen önce bir oda fotoğrafı yükleyin.");
+      return;
+    }
+
+    try {
+      const payload = {
+        layers: layers.map((l) => ({
+          productValue: l.product.value,
+          sewingValue: l.sewing?.value || null,
+          patternValue: l.pattern?.value || null,
+          colorHex: l.color,
+        })),
+      };
+
+      await curtainStore.generateCurtain(payload);
+      toast.success("Tasarım başarıyla oluşturuldu!");
+    } catch (err: any) {
+      toast.error(err.message || "Bir hata oluştu.");
+    }
+  };
+
+  // --- FILE HANDLERS ---
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) curtainStore.setFile(file);
@@ -109,62 +169,9 @@ const GeneratorContent = observer(() => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!curtainStore.previewImage) {
-      toast.warn("Lütfen önce bir oda fotoğrafı yükleyin.");
-      return;
-    }
-
-    try {
-      // Prompt oluşturmak yerine, verileri ham obje (payload) olarak gönderiyoruz.
-      // Store'daki generateCurtain fonksiyonunu bu objeyi alacak şekilde güncellemelisin.
-      const configPayload = {
-        productValue: selectedProduct.value, // örn: "sheer tulle curtains"
-        sewingValue: selectedSewing.value, // örn: "wave fold style"
-        patternValue: selectedPattern.value, // örn: "solid color"
-        colorHex: customColor, // örn: "#F5F5DC"
-      };
-
-      // Store'a parametreleri gönderiyoruz
-      // NOT: curtainStore.generateCurtain(configPayload) şeklinde store'u güncellemelisin.
-      await curtainStore.generateCurtain(configPayload);
-
-      toast.success("Tasarım başarıyla oluşturuldu!");
-    } catch (err: any) {
-      toast.error(err.message || "Bir şeyler ters gitti.");
-    }
-  };
-
-  // --- GOOGLE DRIVE DOWNLOAD ---
   const handleDownload = () => {
     if (!curtainStore.resultImage) return;
-
-    const originalUrl = curtainStore.resultImage;
-    let finalUrl = originalUrl;
-    let target = "_blank";
-
-    const driveRegex =
-      /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([-a-zA-Z0-9_]+)/;
-    const match = originalUrl.match(driveRegex);
-
-    if (match && match[1]) {
-      finalUrl = `https://drive.google.com/uc?export=download&id=${match[1]}`;
-      target = "_self";
-    }
-
-    try {
-      const link = document.createElement("a");
-      link.href = finalUrl;
-      link.download = `perdeno-tasarim-${Date.now()}.png`;
-      link.target = target;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      console.error("Download trigger failed:", error);
-      window.open(originalUrl, "_blank");
-    }
+    window.open(curtainStore.resultImage, "_blank");
   };
 
   return (
@@ -172,22 +179,83 @@ const GeneratorContent = observer(() => {
       <main className="mx-auto w-full max-w-[1400px] px-4 py-8 lg:py-12">
         <HeaderSection />
 
-        {/* MAIN LAYOUT */}
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* --- LEFT COLUMN: CONFIGURATION --- */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
             className="lg:col-span-4 flex flex-col gap-6"
           >
-            <div className="bg-white rounded-2xl shadow-sm border border-borderLine p-6">
-              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <Layers className="text-brand" size={24} /> Konfigürasyon
-              </h2>
+            <div className="bg-white rounded-2xl shadow-sm border border-borderLine p-5">
+              {/* LAYERS TABS */}
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold flex items-center gap-2">
+                  <Layers className="text-brand" size={20} /> Perdelerim
+                </h2>
+                {layers.length < 2 && (
+                  <button
+                    type="button"
+                    onClick={addLayer}
+                    className="text-xs flex items-center gap-1 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-md transition font-medium text-gray-700"
+                  >
+                    <Plus size={14} /> Ürün Ekle
+                  </button>
+                )}
+              </div>
 
-              <form onSubmit={handleSubmit} className="space-y-8">
-                {/* 1. Product Type */}
+              {/* LAYER CARDS */}
+              <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-thin">
+                {layers.map((layer, index) => (
+                  <div
+                    key={layer.id}
+                    onClick={() => setActiveLayerId(layer.id)}
+                    className={`flex-1 min-w-[120px] p-3 rounded-xl border cursor-pointer transition-all relative group ${
+                      activeLayerId === layer.id
+                        ? "bg-brand/5 border-brand ring-1 ring-brand"
+                        : "bg-white border-gray-200 hover:border-brand/30"
+                    }`}
+                  >
+                    <div className="flex justify-between items-start">
+                      <span className="text-xs font-bold text-gray-400">
+                        #{index + 1}
+                      </span>
+                      {layers.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeLayer(layer.id);
+                          }}
+                          className="text-gray-300 hover:text-red-500 transition"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                    <p
+                      className={`text-sm font-bold mt-1 ${
+                        activeLayerId === layer.id
+                          ? "text-brand"
+                          : "text-gray-700"
+                      }`}
+                    >
+                      {layer.product.label}
+                    </p>
+                    <div className="flex gap-1 mt-2">
+                      <div
+                        className="w-3 h-3 rounded-full border border-gray-200"
+                        style={{ backgroundColor: layer.color }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="w-full h-px bg-gray-100 mb-6"></div>
+
+              {/* FORM AREA FOR ACTIVE LAYER */}
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* 1. PRODUCT TYPE */}
                 <div className="space-y-3">
                   <SectionLabel text="Ürün Tipi" />
                   <div className="grid grid-cols-2 gap-2">
@@ -195,50 +263,37 @@ const GeneratorContent = observer(() => {
                       <SelectionCard
                         key={item.id}
                         item={item}
-                        isSelected={selectedProduct.id === item.id}
-                        onClick={() => setSelectedProduct(item)}
+                        isSelected={activeLayer.product.id === item.id}
+                        onClick={() =>
+                          updateLayer(activeLayer.id, "product", item)
+                        }
                       />
                     ))}
                   </div>
                 </div>
 
-                {/* 2. Sewing Style */}
+                {/* 2. COLOR PICKER */}
                 <div className="space-y-3">
-                  <SectionLabel text="Dikiş Stili" />
-                  <div className="grid grid-cols-2 gap-2">
-                    {SEWING_OPTIONS.map((item) => (
-                      <SelectionCard
-                        key={item.id}
-                        item={item}
-                        isSelected={selectedSewing.id === item.id}
-                        onClick={() => setSelectedSewing(item)}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* 3. Infinite Color Picker */}
-                <div className="space-y-3">
-                  <SectionLabel text="Perde Rengi" />
+                  <SectionLabel text="Renk Seçimi" />
                   <div className="p-1 rounded-xl border border-borderLine bg-gray-50">
                     <div
                       className="flex items-center gap-3 p-2 cursor-pointer"
                       onClick={() => setShowColorPicker(!showColorPicker)}
                     >
                       <div
-                        className="w-10 h-10 rounded-full border-2 border-white shadow-md transition-transform hover:scale-105"
-                        style={{ backgroundColor: customColor }}
+                        className="w-10 h-10 rounded-full border-2 border-white shadow-md"
+                        style={{ backgroundColor: activeLayer.color }}
                       />
                       <div className="flex-1">
                         <p className="text-xs text-gray-500 font-medium">
                           Seçilen Renk
                         </p>
                         <p className="text-sm font-bold font-mono text-gray-700 uppercase">
-                          {customColor}
+                          {activeLayer.color}
                         </p>
                       </div>
                       <div
-                        className={`bg-white p-2 rounded-lg border shadow-sm transition-colors ${
+                        className={`bg-white p-2 rounded-lg border transition-colors ${
                           showColorPicker
                             ? "text-brand border-brand"
                             : "text-gray-500"
@@ -258,31 +313,28 @@ const GeneratorContent = observer(() => {
                         >
                           <div className="p-4 border-t mt-2 flex flex-col items-center gap-4 bg-white rounded-b-lg">
                             <HexColorPicker
-                              color={customColor}
-                              onChange={setCustomColor}
-                              style={{ width: "100%", height: "160px" }}
+                              color={activeLayer.color}
+                              onChange={(val) =>
+                                updateLayer(activeLayer.id, "color", val)
+                              }
+                              style={{ width: "100%", height: "140px" }}
                             />
-
-                            <div className="w-full">
-                              <p className="text-xs font-bold text-gray-400 mb-2 uppercase">
-                                Hızlı Seçimler
-                              </p>
-                              <div className="flex gap-2 flex-wrap">
-                                {COLOR_OPTIONS.map((c) => (
-                                  <button
-                                    key={c.id}
-                                    type="button"
-                                    onClick={() => setCustomColor(c.hex)}
-                                    title={c.label}
-                                    className={`w-8 h-8 rounded-full shadow-sm hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 border ${
-                                      customColor === c.hex
-                                        ? "ring-2 ring-brand ring-offset-2 scale-110"
-                                        : "border-gray-200"
-                                    }`}
-                                    style={{ backgroundColor: c.hex }}
-                                  />
-                                ))}
-                              </div>
+                            <div className="flex gap-2 flex-wrap justify-center">
+                              {COLOR_OPTIONS.map((c) => (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() =>
+                                    updateLayer(activeLayer.id, "color", c.hex)
+                                  }
+                                  className={`w-6 h-6 rounded-full border ${
+                                    activeLayer.color === c.hex
+                                      ? "ring-2 ring-brand ring-offset-1"
+                                      : "border-gray-200"
+                                  }`}
+                                  style={{ backgroundColor: c.hex }}
+                                />
+                              ))}
                             </div>
                           </div>
                         </motion.div>
@@ -291,28 +343,65 @@ const GeneratorContent = observer(() => {
                   </div>
                 </div>
 
-                {/* 4. Pattern */}
-                <div className="space-y-3">
-                  <SectionLabel text="Desen / Doku" />
-                  <div className="grid grid-cols-2 gap-2">
-                    {PATTERN_OPTIONS.map((item) => (
-                      <SelectionCard
-                        key={item.id}
-                        item={item}
-                        isSelected={selectedPattern.id === item.id}
-                        onClick={() => setSelectedPattern(item)}
-                        description={item.desc}
-                      />
-                    ))}
-                  </div>
-                </div>
+                {/* 3. SEWING STYLE (CONDITIONAL) */}
+                <AnimatePresence>
+                  {activeLayer.product.features.includes("sewing") && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="space-y-3 overflow-hidden"
+                    >
+                      <SectionLabel text="Dikiş Stili" />
+                      <div className="grid grid-cols-2 gap-2">
+                        {SEWING_OPTIONS.map((item) => (
+                          <SelectionCard
+                            key={item.id}
+                            item={item}
+                            isSelected={activeLayer.sewing?.id === item.id}
+                            onClick={() =>
+                              updateLayer(activeLayer.id, "sewing", item)
+                            }
+                          />
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* 4. PATTERN (CONDITIONAL) */}
+                <AnimatePresence>
+                  {activeLayer.product.features.includes("pattern") && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="space-y-3 overflow-hidden"
+                    >
+                      <SectionLabel text="Desen / Doku" />
+                      <div className="grid grid-cols-2 gap-2">
+                        {PATTERN_OPTIONS.map((item) => (
+                          <SelectionCard
+                            key={item.id}
+                            item={item}
+                            isSelected={activeLayer.pattern?.id === item.id}
+                            onClick={() =>
+                              updateLayer(activeLayer.id, "pattern", item)
+                            }
+                            description={item.desc}
+                          />
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <motion.button
-                  whileHover={{ scale: 1.02 }}
+                  whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.98 }}
                   type="submit"
                   disabled={curtainStore.isLoading}
-                  className="w-full h-14 rounded-xl text-white font-bold text-lg shadow-xl shadow-brand/20 flex items-center justify-center gap-2 transition-all disabled:opacity-70 disabled:cursor-not-allowed bg-brand hover:bg-brand/90"
+                  className="w-full h-14 mt-4 rounded-xl text-white font-bold text-lg shadow-xl shadow-brand/20 flex items-center justify-center gap-2 transition-all disabled:opacity-70 bg-brand hover:bg-brand/90"
                 >
                   {curtainStore.isLoading ? (
                     <>
@@ -320,7 +409,7 @@ const GeneratorContent = observer(() => {
                     </>
                   ) : (
                     <>
-                      <Wand2 /> Tasarımı Oluştur
+                      <Wand2 /> Oluştur ({layers.length} Ürün)
                     </>
                   )}
                 </motion.button>
@@ -328,20 +417,15 @@ const GeneratorContent = observer(() => {
             </div>
           </motion.div>
 
-          {/* --- RIGHT COLUMN: VISUAL FLOW --- */}
+          {/* --- RIGHT COLUMN: VISUAL FLOW (PREVIEW) --- */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
             className="lg:col-span-8 flex flex-col gap-6 sticky top-8 h-fit"
           >
-            {/* 1. INPUT AREA */}
+            {/* INPUT AREA */}
             <div className="bg-white rounded-3xl p-2 shadow-lg border border-gray-100">
-              <div className="bg-slate-50 rounded-2xl p-6 border-2 border-dashed border-gray-200 relative group transition-all hover:border-brand/30">
-                <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-gray-500 shadow-sm border border-gray-100">
-                  ORİJİNAL ODA
-                </div>
-
+              <div className="bg-slate-50 rounded-2xl p-6 border-2 border-dashed border-gray-200 relative group min-h-[250px] flex flex-col items-center justify-center">
                 <input
                   type="file"
                   accept="image/*"
@@ -349,34 +433,32 @@ const GeneratorContent = observer(() => {
                   ref={fileInputRef}
                   onChange={handleFileChange}
                 />
-
                 {!curtainStore.previewImage ? (
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="cursor-pointer flex flex-col items-center justify-center py-8 text-center"
+                    className="cursor-pointer text-center"
                   >
-                    <div className="w-14 h-14 rounded-full bg-blue-50 text-brand mb-3 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <div className="w-14 h-14 rounded-full bg-blue-50 text-brand mx-auto mb-3 flex items-center justify-center group-hover:scale-110 transition-transform">
                       <UploadCloud size={28} />
                     </div>
                     <h3 className="text-base font-bold text-gray-700">
-                      Yüklemek için Tıklayın
+                      Oda Fotoğrafı Yükle
                     </h3>
                     <p className="text-xs text-gray-500 mt-1">
-                      JPG, PNG Desteklenir (Maks 10MB)
+                      JPG, PNG (Max 10MB)
                     </p>
                   </div>
                 ) : (
-                  <div className="relative w-full h-[250px] lg:h-[300px] rounded-xl overflow-hidden shadow-inner">
+                  <div className="relative w-full h-[300px] rounded-xl overflow-hidden">
                     <Image
                       src={curtainStore.previewImage}
-                      alt="Orijinal"
+                      alt="Preview"
                       fill
                       className="object-cover"
                     />
                     <button
-                      type="button"
                       onClick={handleClearImage}
-                      className="absolute top-3 right-3 p-2 bg-white/90 rounded-full text-red-500 hover:bg-red-50 hover:text-red-600 shadow-md transition-all z-20"
+                      className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur rounded-full text-red-500 shadow hover:bg-red-50 transition-colors"
                     >
                       <X size={18} />
                     </button>
@@ -385,90 +467,62 @@ const GeneratorContent = observer(() => {
               </div>
             </div>
 
-            <div className="flex justify-center -my-4 z-10 relative">
-              <div className="bg-white p-2 rounded-full shadow-md border border-gray-100 text-gray-400">
-                <ArrowDown
-                  size={20}
-                  className={
-                    curtainStore.isLoading ? "animate-bounce text-brand" : ""
-                  }
-                />
-              </div>
-            </div>
-
-            {/* 2. OUTPUT AREA */}
-            <div className="bg-white rounded-3xl p-2 shadow-2xl border border-gray-100 min-h-[450px] relative">
-              <div className="absolute top-6 left-6 z-10 bg-brand text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-brand/20 flex items-center gap-1">
-                <Sparkles size={12} /> PerdenoAI İLE ÜRETİLDİ
-              </div>
-
+            {/* OUTPUT AREA */}
+            <div className="bg-white rounded-3xl p-2 shadow-2xl border border-gray-100 min-h-[500px] relative">
               <div className="w-full h-[500px] bg-gray-900 rounded-2xl overflow-hidden relative flex items-center justify-center">
                 <AnimatePresence mode="wait">
-                  {!curtainStore.resultImage && !curtainStore.isLoading && (
+                  {curtainStore.resultImage ? (
                     <motion.div
+                      key="res"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="text-center p-8 max-w-md"
-                    >
-                      <div className="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-600">
-                        <Wand2 size={32} />
-                      </div>
-                      <h3 className="text-white text-lg font-bold mb-2">
-                        Tasarıma Hazır
-                      </h3>
-                      <p className="text-sm text-gray-400">
-                        Yukarıdan bir fotoğraf yükleyin, soldan ayarları yapın.
-                      </p>
-                    </motion.div>
-                  )}
-
-                  {curtainStore.isLoading && (
-                    <motion.div
-                      key="loader"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="flex flex-col items-center gap-4"
-                    >
-                      <Loader2 className="w-12 h-12 text-brand animate-spin" />
-                      <p className="text-white font-medium animate-pulse">
-                        Dokular işleniyor...
-                      </p>
-                    </motion.div>
-                  )}
-
-                  {curtainStore.resultImage && !curtainStore.isLoading && (
-                    <motion.div
-                      key="result"
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
                       className="relative w-full h-full group"
                     >
                       <Image
                         src={curtainStore.resultImage}
-                        alt="Oluşturulan Sonuç"
+                        alt="Result"
                         fill
                         className="object-cover"
                       />
-
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-end justify-between p-6 opacity-0 group-hover:opacity-100">
-                        <div className="bg-white/95 backdrop-blur rounded-xl p-3 text-xs shadow-xl">
-                          <p className="font-bold text-gray-800">
-                            {selectedProduct.label}
-                          </p>
-                          <p className="text-gray-500">
-                            {customColor} • {selectedPattern.label}
-                          </p>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-6">
+                        <div className="text-white text-sm">
+                          {layers.map((l) => (
+                            <div
+                              key={l.id}
+                              className="mb-1 font-medium flex items-center gap-2"
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full"
+                                style={{ backgroundColor: l.color }}
+                              ></span>
+                              {l.product.label}
+                            </div>
+                          ))}
                         </div>
-
                         <button
                           onClick={handleDownload}
-                          className="bg-brand hover:bg-brand/90 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg flex items-center gap-2 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300"
+                          className="bg-white text-black px-4 py-2 rounded-lg font-bold flex items-center gap-2 hover:bg-gray-100 transition"
                         >
                           <Download size={16} /> İndir
                         </button>
                       </div>
                     </motion.div>
+                  ) : (
+                    <div className="text-gray-500 text-center flex flex-col items-center">
+                      {curtainStore.isLoading ? (
+                        <>
+                          <Loader2 className="animate-spin w-10 h-10 mb-4 text-brand" />
+                          <p className="animate-pulse">
+                            Yapay zeka odayı tasarlıyor...
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <Wand2 className="w-12 h-12 mb-4 text-gray-700" />
+                          <p>Sol taraftan seçim yap ve tasarla</p>
+                        </>
+                      )}
+                    </div>
                   )}
                 </AnimatePresence>
               </div>
@@ -481,23 +535,15 @@ const GeneratorContent = observer(() => {
 });
 
 // --- SUB COMPONENTS ---
-
 const HeaderSection = () => (
-  <motion.div
-    initial={{ opacity: 0, y: -20 }}
-    animate={{ opacity: 1, y: 0 }}
-    className="text-center mb-10"
-  >
-    <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold border border-borderLine bg-brand/5 text-brand mb-4">
-      <Sparkles size={12} className="mr-1.5" /> PerdenoAI İÇ MİMAR
-    </span>
-    <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-main mb-3">
-      Yeni Perdelerinizi{" "}
-      <span className="text-brand decoration-4 decoration-brand/20 underline-offset-4">
-        Görselleştirin
-      </span>
+  <div className="text-center mb-10 pt-4">
+    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/5 border border-brand/20 text-brand text-xs font-bold mb-4">
+      <Layers size={14} /> ÇOK KATMANLI TASARIM MODU
+    </div>
+    <h1 className="text-3xl font-extrabold text-main">
+      Perdeno<span className="text-brand">AI</span> Studio
     </h1>
-  </motion.div>
+  </div>
 );
 
 const SectionLabel = ({ text }: { text: string }) => (
@@ -506,13 +552,25 @@ const SectionLabel = ({ text }: { text: string }) => (
   </h4>
 );
 
-const SelectionCard = ({ item, isSelected, onClick, description }: any) => (
+interface SelectionCardProps {
+  item: OptionType | ProductType;
+  isSelected: boolean;
+  onClick: () => void;
+  description?: string;
+}
+
+const SelectionCard = ({
+  item,
+  isSelected,
+  onClick,
+  description,
+}: SelectionCardProps) => (
   <div
     onClick={onClick}
     className={`cursor-pointer p-3 rounded-xl border transition-all duration-200 relative overflow-hidden ${
       isSelected
         ? "bg-brand/5 border-brand ring-1 ring-brand shadow-sm"
-        : "bg-white border-borderLine hover:border-brand/40 hover:shadow-sm"
+        : "bg-white border-borderLine hover:border-brand/40"
     }`}
   >
     <div className="flex flex-col h-full justify-between gap-1">
@@ -523,25 +581,29 @@ const SelectionCard = ({ item, isSelected, onClick, description }: any) => (
       >
         {item.label}
       </span>
-      {description && (
+      {/* description yoksa item.desc'i (ProductType için) kontrol et */}
+      {(description || (item as any).desc) && (
         <span className="text-[10px] text-gray-400 leading-tight">
-          {description}
+          {description || (item as any).desc}
         </span>
       )}
     </div>
     {isSelected && (
-      <div className="absolute top-2 right-2 text-brand">
-        <CheckCircle2 size={14} />
-      </div>
+      <CheckCircle2 size={14} className="absolute top-2 right-2 text-brand" />
     )}
   </div>
 );
 
-const GeneratorPage = () => {
-  return (
-    <Suspense fallback={<div>Yükleniyor...</div>}>
-      <GeneratorContent />
-    </Suspense>
-  );
-};
+const GeneratorPage = () => (
+  <Suspense
+    fallback={
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="animate-spin text-brand" />
+      </div>
+    }
+  >
+    <GeneratorContent />
+  </Suspense>
+);
+
 export default GeneratorPage;

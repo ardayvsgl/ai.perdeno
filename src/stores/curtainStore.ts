@@ -3,14 +3,19 @@ import { makeAutoObservable, runInAction } from "mobx";
 import { authStore } from "./authStore";
 import { galleryStore } from "./galleryStore";
 
-// Frontend'den gelecek konfigürasyon verisinin tipi
-export interface GeneratorConfig {
+// --- TİP TANIMLAMALARI ---
+
+// Tek bir perdenin konfigürasyonu
+export interface LayerConfig {
   productValue: string;
-  sewingValue: string;
-  patternValue: string;
+  sewingValue?: string | null; // Artık opsiyonel (Stor perde vb. için)
+  patternValue?: string | null; // Artık opsiyonel
   colorHex: string;
-  productId?: string;
-  sewingId?: string;
+}
+
+// Frontend'den gelen ana payload (Çoklu katman içerir)
+export interface GeneratorPayload {
+  layers: LayerConfig[];
 }
 
 class CurtainStore {
@@ -51,7 +56,7 @@ class CurtainStore {
 
   setFile(file: File) {
     if (!file.type.startsWith("image/")) {
-      this.error = "Please select a valid image file.";
+      this.error = "Lütfen geçerli bir resim dosyası seçin.";
       return;
     }
 
@@ -72,12 +77,18 @@ class CurtainStore {
     this.error = null;
   }
 
-  // --- GÜNCELLENEN KISIM ---
-  // Artık dışarıdan config objesi alıyor
-  async generateCurtain(config: GeneratorConfig) {
+  // --- GÜNCELLENEN METOD ---
+  // Artık GeneratorPayload tipinde veri alıyor ({ layers: [...] })
+  async generateCurtain(payload: GeneratorPayload) {
     // 1. Validation Logic
     if (!this.previewImage) {
       const msg = "Lütfen önce bir oda fotoğrafı yükleyin.";
+      this.error = msg;
+      throw new Error(msg);
+    }
+
+    if (!payload.layers || payload.layers.length === 0) {
+      const msg = "Lütfen en az bir perde seçimi yapın.";
       this.error = msg;
       throw new Error(msg);
     }
@@ -88,39 +99,45 @@ class CurtainStore {
     this.resultImage = null;
 
     try {
+      // Backend (Edge Function) tarafına gönderilen veri yapısı:
+      // { image: "base64...", config: { layers: [...] } }
       const { data, error } = await supabase.functions.invoke(
         "generate-curtain",
         {
           body: {
             image: this.previewImage,
-            config: config, // { productValue, sewingValue, colorHex, ... }
+            config: payload, // Backend bu objeyi parse edip layers'a ulaşacak
           },
         }
       );
 
       if (error) {
+        // Supabase Edge Function hatası
         throw new Error(error.message || "Yapay zeka servisine bağlanılamadı.");
       }
 
       if (!data?.resultImage) {
-        throw new Error("Servisten görüntü alınamadı.");
+        throw new Error("Servisten beklenen görüntü alınamadı.");
       }
 
       // 4. Success Handling
       runInAction(() => {
         this.resultImage = data.resultImage;
 
-        // Galeri ve token bilgilerini güncelle
+        // Galeri listesini güncelle (Eğer kullanıcı galerideyse anlık düşsün)
         if (galleryStore.images.length !== 0) galleryStore.fetchUserImages();
+
+        // Token bilgisini güncelle
         this.fetchUserTokens();
       });
     } catch (err: any) {
       // 5. Error Handling
       runInAction(() => {
-        console.error(err);
+        console.error("Generate Error:", err);
+        // Kullanıcıya gösterilecek hata mesajını temizle
         this.error = err.message || "Beklenmedik bir hata oluştu.";
       });
-      throw err;
+      throw err; // UI tarafında toast göstermek için hatayı fırlatıyoruz
     } finally {
       runInAction(() => {
         this.isLoading = false;

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Flame, ShoppingBag, Star, TrendingUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { POPULAR_PRODUCTS_DATA } from "../../const"; // Yolu kendi yapına göre ayarla
+import { POPULAR_PRODUCTS_DATA } from "../../const/products"; // Yolu kendi yapına göre ayarla
 
 const containerVariants = {
   hidden: { opacity: 0 },

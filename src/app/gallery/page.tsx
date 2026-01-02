@@ -23,12 +23,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 // Consts
-import {
-  COLOR_OPTIONS,
-  PATTERN_OPTIONS,
-  PRODUCT_TYPES,
-  SEWING_OPTIONS,
-} from "../../const";
+import { PATTERN_OPTIONS, PRODUCT_TYPES, SEWING_OPTIONS } from "../../const";
 
 // --- VARIANTS ---
 const containerVariants: Variants = {
@@ -77,23 +72,13 @@ const GalleryPage = observer(() => {
     return () => window.removeEventListener("keydown", handleEsc);
   }, []);
 
-  // --- HELPER: Value/ID -> Label (Türkçe İsim) Çevirici ---
-  const getLabelByValue = (list: any[], value: string) => {
-    if (!value) return "Bilinmiyor";
-    // Hem 'value' (string tanım) hem 'id' (short code) kontrolü yapıyoruz, garanti olsun
+  // --- HELPER: Value -> Label Çevirici ---
+  const getLabelByValue = (list: any[], value: string | undefined | null) => {
+    if (!value) return "-";
     const found = list.find(
       (item) => item.value === value || item.id === value
     );
-    return found ? found.label : value;
-  };
-
-  // --- HELPER: Hex -> Renk İsmi Çevirici ---
-  const getColorNameByHex = (hex: string) => {
-    if (!hex) return "Özel Renk";
-    const found = COLOR_OPTIONS.find(
-      (c) => c.hex.toLowerCase() === hex.toLowerCase()
-    );
-    return found ? found.label : hex;
+    return found ? found.label : value; // Bulamazsa raw value göster
   };
 
   // --- DOWNLOAD HELPER ---
@@ -196,15 +181,15 @@ const GalleryPage = observer(() => {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
           >
             {images.map((item) => {
-              // ARTIK PROMPT PARSE YOK - Direkt veritabanı sütunlarını kullanıyoruz
-              // item.product_type vb. backend'den geliyor olmalı (GalleryStore'daki select sorgusunu kontrol etmeyi unutma: select('*'))
-              const displayData = {
-                product: getLabelByValue(PRODUCT_TYPES, item.product_type),
-                sewing: getLabelByValue(SEWING_OPTIONS, item.sewing_style),
-                pattern: getLabelByValue(PATTERN_OPTIONS, item.fabric_pattern),
-                colorHex: item.color_hex || "#000000",
-                colorName: getColorNameByHex(item.color_hex),
-              };
+              // --- MULTI-LAYER LOGIC ---
+              // Artık item.layers array'imiz var.
+              const layers = item.layers || [];
+              const layerCount = layers.length;
+
+              // Ana başlık için katman isimlerini birleştir (Örn: "Tül Perde + Fon Perde")
+              const productTitle = layers
+                .map((l) => getLabelByValue(PRODUCT_TYPES, l.productValue))
+                .join(" + ");
 
               return (
                 <motion.div
@@ -288,39 +273,71 @@ const GalleryPage = observer(() => {
                     {/* INFO SECTION */}
                     <div className="p-5 flex flex-col flex-1 gap-3">
                       <div className="flex items-start justify-between">
-                        <div>
-                          <h4 className="font-bold text-gray-900 text-lg leading-tight">
-                            {displayData.product}
+                        <div className="flex-1 pr-2">
+                          <h4
+                            className="font-bold text-gray-900 text-lg leading-tight line-clamp-2"
+                            title={productTitle}
+                          >
+                            {productTitle || "Bilinmeyen Ürün"}
                           </h4>
                           <span className="text-xs text-gray-400 font-medium uppercase tracking-wider">
-                            {displayData.colorName}
+                            {layerCount} Katmanlı Tasarım
                           </span>
                         </div>
-                        <div
-                          className="w-8 h-8 rounded-full border border-gray-200 shadow-sm shrink-0"
-                          style={{ backgroundColor: displayData.colorHex }}
-                          title={displayData.colorHex}
-                        />
+
+                        {/* Multi Color Indicator */}
+                        <div className="flex -space-x-2 shrink-0">
+                          {layers.map((l, idx) => (
+                            <div
+                              key={idx}
+                              className="w-8 h-8 rounded-full border-2 border-white shadow-sm"
+                              style={{ backgroundColor: l.colorHex || "#ccc" }}
+                              title={`Katman ${idx + 1}: ${l.colorHex}`}
+                            />
+                          ))}
+                        </div>
                       </div>
 
                       <div className="w-full h-[1px] bg-gray-100 my-1"></div>
 
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="flex items-center gap-2 text-gray-600 bg-gray-50 p-2 rounded-lg border border-gray-100">
-                          <Scissors size={14} className="text-brand shrink-0" />
-                          <span className="truncate" title={displayData.sewing}>
-                            {displayData.sewing}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-gray-600 bg-gray-50 p-2 rounded-lg border border-gray-100">
-                          <Palette size={14} className="text-brand shrink-0" />
-                          <span
-                            className="truncate"
-                            title={displayData.pattern}
+                      {/* Layer Details List */}
+                      <div className="flex flex-col gap-2">
+                        {layers.map((l, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-2 text-xs bg-gray-50 p-2 rounded-lg border border-gray-100"
                           >
-                            {displayData.pattern}
-                          </span>
-                        </div>
+                            <div
+                              className="w-1.5 h-full min-h-[20px] rounded-full"
+                              style={{ backgroundColor: l.colorHex }}
+                            ></div>
+                            <div className="flex flex-col w-full overflow-hidden">
+                              <span className="font-bold text-gray-700 truncate">
+                                {getLabelByValue(PRODUCT_TYPES, l.productValue)}
+                              </span>
+                              <div className="flex items-center gap-2 text-[10px] text-gray-500 truncate">
+                                {l.sewingValue && (
+                                  <span className="flex items-center gap-0.5">
+                                    <Scissors size={10} />{" "}
+                                    {getLabelByValue(
+                                      SEWING_OPTIONS,
+                                      l.sewingValue
+                                    )}
+                                  </span>
+                                )}
+                                {l.patternValue && (
+                                  <span className="flex items-center gap-0.5">
+                                    <Palette size={10} />{" "}
+                                    {getLabelByValue(
+                                      PATTERN_OPTIONS,
+                                      l.patternValue
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
 
                       <div className="mt-auto pt-2 flex justify-between items-center text-[10px] text-gray-400">
@@ -328,7 +345,7 @@ const GalleryPage = observer(() => {
                           ID: {item.id.slice(0, 8)}
                         </span>
                         <div className="flex items-center gap-1">
-                          <Layers size={12} /> V1.0
+                          <Layers size={12} /> V2.0 (Multi)
                         </div>
                       </div>
                     </div>
@@ -340,7 +357,7 @@ const GalleryPage = observer(() => {
         </main>
       </div>
 
-      {/* --- LIGHTBOX --- */}
+      {/* --- LIGHTBOX (Aynı kaldı) --- */}
       <AnimatePresence>
         {selectedImage && (
           <motion.div
