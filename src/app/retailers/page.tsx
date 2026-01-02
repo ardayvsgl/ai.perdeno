@@ -80,10 +80,7 @@ export default function RetailersPage() {
           user_ratings_total: 100, // Varsa p.review_count
           isOpen: true,
           isPartner: true,
-          customImageUrl:
-            p.logo_url ||
-            p.image_url ||
-            "places/ChIJhQCw0aLGyhQR5imS85V6Ro0/photos/AZLasHpGC-BG68JdDycvhdBRrwMkOEIXvxk0DJidJ8pkZ2ogd5Y6gIVHyN7WM-ifZyCfnamfdJwNTaii5pUegPMVZY1aOL3r5y_easNEndrVC38GAFuczcIMxl6rCjis7DuVeX-R-5E-BqNptpJwGGItkBAxPtGtyhVByE-kRHZKJvGVTdQBIi3LY7ANRfhGB_uuaoP3iLsOXgZsZoHpkq_LCl-e8n-IyMeg2SPFxSlcthVd1AeskJOAN_TQyZ-I7Cj57362co3i9o1HD6QKyzMCvnUqP4ALepjb9YzkrhWqTp1HeQ", // View'daki resim sütunu
+          customImageUrl: p.logo_url || p.image_url,
           phone: p.phone,
           geometry: {
             location: {
@@ -220,16 +217,17 @@ export default function RetailersPage() {
   );
 }
 
-// --- StoreCard Bileşeni ---
-
 const StoreCard = ({ store, index }: { store: Retailer; index: number }) => {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
+
+  // Varsayılan görsel (Placeholder)
   let photoUrl = "/placeholder-store.jpg";
 
   // --- RESİM MANTIĞI ---
-  if (store.isPartner && store.customImageUrl) {
-    photoUrl = store.customImageUrl;
+  if (store.isPartner) {
+    photoUrl = "/placeholder-store.jpg";
   } else if (store.photo_reference) {
+    // Google Mağazaları için görsel mantığı
     if (store.photo_reference.startsWith("places/")) {
       photoUrl = `https://places.googleapis.com/v1/${store.photo_reference}/media?maxHeightPx=400&maxWidthPx=400&key=${apiKey}`;
     } else {
@@ -263,12 +261,9 @@ const StoreCard = ({ store, index }: { store: Retailer; index: number }) => {
           fill
           className="object-cover transition-transform duration-700 group-hover:scale-110"
           unoptimized={true}
-          onError={(e) => {
-            const target = e.target as HTMLImageElement;
-            target.src = "/placeholder-store.jpg";
-          }}
         />
 
+        {/* Partner değilse Açık/Kapalı durumunu göster */}
         {!store.isPartner && store.isOpen !== null && (
           <div
             className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-md border shadow-sm ${
@@ -327,7 +322,9 @@ const StoreCard = ({ store, index }: { store: Retailer; index: number }) => {
             href={
               store.geometry && store.geometry.location.lat !== 0
                 ? `https://www.google.com/maps/dir/?api=1&destination=${store.geometry.location.lat},${store.geometry.location.lng}&destination_place_id=${store.id}`
-                : `https://developers.google.com/maps/legacy#LegacyApiNotActivatedMapError{encodeURIComponent(store.name + " " + store.address)}`
+                : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                    store.name + " " + store.address
+                  )}`
             }
             target="_blank"
             rel="noopener noreferrer"

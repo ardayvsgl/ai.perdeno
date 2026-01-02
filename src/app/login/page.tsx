@@ -8,8 +8,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-// const ACCENT kaldırıldı, artık CSS variable kullanılıyor.
-
 const LoginPage = observer(() => {
   const router = useRouter();
   const [email, setEmail] = useState("");
